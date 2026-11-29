@@ -1,0 +1,65 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+
+async function openDemo(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Explore the demo' }).first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Air dashboard');
+}
+
+async function goTo(page: Page, info: TestInfo, name: string) {
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('navigation', { name: 'Dashboard navigation' }).getByRole('button', { name }).click();
+}
+
+test('demo displays labeled AQI, forecast, and accessible hourly values', async ({ page }) => {
+  await openDemo(page);
+  await expect(page.getByText('Simulated New Delhi demo data', { exact: false })).toBeVisible();
+  await expect(page.getByRole('strong').filter({ hasText: '168' })).toBeVisible();
+  await page.getByRole('button', { name: 'Forecast' }).click();
+  await page.getByText('View hourly values').click();
+  await expect(page.getByRole('columnheader', { name: 'US AQI' })).toBeVisible();
+});
+
+test('assistant responds and routine reflects the updated demo profile', async ({ page }, info) => {
+  await openDemo(page);
+  await goTo(page, info, 'AI assistant');
+  await page.getByRole('button', { name: 'When should I open my windows?' }).click();
+  await expect(page.getByRole('log').getByText(/Limit outdoor-air infiltration/).last()).toBeVisible();
+  await goTo(page, info, 'Family profile');
+  await page.getByLabel('Air purifier', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save family profile' }).click();
+  await expect(page.getByRole('status')).toHaveText('Family profile saved.');
+  await goTo(page, info, 'Daily routine');
+  await expect(page.getByRole('heading', { name: /Run and maintain your purifier/ })).toBeVisible();
+});
+
+test('impact estimates change with trips and alternate electricity scenarios', async ({ page }, info) => {
+  await openDemo(page);
+  await goTo(page, info, 'Impact calculator');
+  await page.getByLabel('Trips per month').fill('20');
+  await expect(page.getByText('14.40', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Alternative' }).selectOption({ label: 'Reduce electricity use' });
+  await expect(page.getByText('4.00', { exact: true }).first()).toBeVisible();
+});
+
+test('indoor progress and alert threshold persist when switching views', async ({ page }, info) => {
+  await openDemo(page);
+  await goTo(page, info, 'Indoor air lab');
+  await page.getByRole('checkbox', { name: /Cooking smoke/ }).check();
+  await expect(page.getByText('1 of 6 completed')).toBeVisible();
+  await goTo(page, info, 'Alert center');
+  await page.getByLabel('Alert at US AQI').fill('250');
+  await expect(page.getByText('US AQI 168 is below your threshold.')).toBeVisible();
+  await goTo(page, info, 'Indoor air lab');
+  await expect(page.getByRole('checkbox', { name: /Cooking smoke/ })).toBeChecked();
+});
+
+test('live API failure offers retry and a clearly labeled demo', async ({ page }) => {
+  await page.route('**/api/environment?*', route => route.fulfill({ status: 502 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).first().click();
+  await expect(page.getByText(/Environmental data is unavailable/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByText(/Demo mode uses simulated/)).toBeVisible();
+});
