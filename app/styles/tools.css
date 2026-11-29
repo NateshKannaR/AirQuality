@@ -1,0 +1,369 @@
+.stack, .routine {
+  display: grid;
+  gap: 16px;
+}
+
+.routine {
+  grid-template-columns: 1fr 1fr;
+}
+
+.routine h2 {
+  margin-top: 10px;
+}
+
+.module-card, .assistant {
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.module-card .banner {
+  margin-top: 14px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+
+.form-grid label, .field {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.field {
+  max-width: 280px;
+  margin-top: 12px;
+}
+
+input:not([type=checkbox]), select, textarea {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: 0.95rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:not([type=checkbox]):focus, select:focus, textarea:focus {
+  border-color: var(--focus);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--soft);
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+input[type=checkbox] {
+  accent-color: var(--accent);
+  min-width: 19px;
+  height: 19px;
+  cursor: pointer;
+}
+
+.search-form, .chat-form, .result-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  align-items: center;
+}
+
+.search-form input, .chat-form input {
+  flex: 1 1 240px;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 16px;
+}
+
+.checks legend {
+  padding: 0 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.check, .task {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--text);
+  font-size: 0.94rem;
+}
+
+.task-list {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.task {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.task small {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.task b {
+  color: var(--text);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+td, th {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+.alert-list {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+
+.alert-list li {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+}
+
+.alert-list span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.impact-total {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--soft);
+  padding: 16px 20px;
+  border-radius: 14px;
+  margin: 16px 0;
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.impact-total strong {
+  font-size: 2rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+
+.bar-item {
+  margin: 12px 0;
+}
+
+.bar {
+  background: var(--bg);
+  height: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-top: 6px;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--primary-gradient);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+/* Assistant Chat Styles */
+.assistant .section-heading {
+  margin-top: 0;
+}
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.prompt-grid button {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 0.88rem;
+  padding: 0.6rem 0.9rem;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 4px;
+  scroll-behavior: smooth;
+}
+
+.message {
+  border-radius: 14px;
+  padding: 16px;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+}
+
+.message.user {
+  align-self: flex-end;
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.message.reply {
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.message p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.message small {
+  color: var(--muted);
+  display: block;
+  margin-top: 8px;
+  font-size: 0.82rem;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  max-width: calc(100vw - 48px);
+  z-index: 100;
+  background: var(--accent-strong);
+  color: #ffffff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideUp 0.2s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.mobile-only, .nav-scrim {
+  display: none;
+}
+
+.skip {
+  position: fixed;
+  top: 6px;
+  left: 6px;
+  z-index: 200;
+  background: var(--card);
+  color: var(--accent);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 700;
+  transform: translateY(-200%);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.15s ease;
+}
+
+.skip:focus {
+  transform: translateY(0);
+}
+
+/* Preset Cards */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+
+.preset-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: left;
+  font-size: 0.85rem;
+  display: grid;
+  gap: 2px;
+}
+
+.preset-card:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+.preset-card b {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.preset-card span {
+  color: var(--muted);
+}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { checkRateLimit } from '../../../lib/rateLimit';
+import { enforceRequestLimit } from '../../../lib/server/request-limit';
 
 const resultSchema = z.object({
   results: z
@@ -18,14 +18,8 @@ const resultSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anonymous-client';
-  const { allowed, resetInSec } = checkRateLimit(`loc:${ip}`, 45, 60000);
-  if (!allowed) {
-    return NextResponse.json(
-      { error: `Too many location requests. Please wait ${resetInSec} seconds.` },
-      { status: 429 }
-    );
-  }
+  const limited = enforceRequestLimit(request, 'locations');
+  if (limited) return limited;
 
   const query = z.string().trim().min(2).max(80).safeParse(request.nextUrl.searchParams.get('q'));
   if (!query.success) {

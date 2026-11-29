@@ -7,7 +7,7 @@
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
 [![Google Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=google)](https://ai.google.dev)
 [![Open-Meteo CAMS](https://img.shields.io/badge/Open--Meteo-Copernicus%20CAMS-FF6B35?style=for-the-badge)](https://open-meteo.com)
-[![Tests Passed](https://img.shields.io/badge/Tests-51%2F51%20Unit%20%7C%2012%2F12%20E2E-158456?style=for-the-badge)](https://vitest.dev)
+[![Validation](https://github.com/NateshKannaR/AirQuality/actions/workflows/ci.yml/badge.svg)](https://github.com/NateshKannaR/AirQuality/actions/workflows/ci.yml)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.1%20AA%20Compliant-7C3AED?style=for-the-badge)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 
 > **AIRWISE AI** is a production-ready, scientifically responsible GenAI environmental health assistant engineered for **Hack2Skill Challenge 6: Urban Air Quality Assistant ("Breathe Smarter / Winter Smog")**. It empowers households with vulnerable members (children, asthmatic seniors, pregnant mothers) to navigate seasonal smog spikes through context-aware routines, dual-standard AQI tracking, AHAM CADR room purification sizing, and low-emission commute planning.
@@ -69,7 +69,7 @@ Air quality data is frequently fragmented, geographically abstract, and stripped
 AIRWISE AI bridges the gap between atmospheric telemetry and everyday household safety through a structured, multi-stage workflow:
 
 1. **Household Persona Context**: Users configure a privacy-first family profile (family size, presence of infants, older adults, pets, housing type, ventilation style, purifier access, commute distance, and budget tier).
-2. **Dual-Standard Environmental Telemetry**: Queries Open-Meteo's European Ensemble models for 6 criteria pollutants ($PM_{2.5}, PM_{10}, O_3, NO_2, SO_2, CO$) and local surface weather, computing both **US EPA 2024 AQI** and **Indian CPCB National AQI (NAQI)**.
+2. **Outdoor conditions.** Open-Meteo supplies a modeled US AQI, five pollutant concentrations, weather and an hourly outlook.
 3. **Diurnal Inversion Scheduling**: Identifies nocturnal stagnation risks and pinpoints the verified midday convective dispersion window (11:00 AM – 3:00 PM) for safe room ventilation.
 4. **Server-Side GenAI Reasoning**: Sends structured context to **Google Gemini 2.5 Flash** with strict non-diagnostic and uncertainty guardrails. If credentials are unset or the network fails, an internal deterministic rules engine delivers immediate structured advice.
 5. **Practical Action Labs**: Delivers AHAM CADR room purification calculations, open-science DIY Corsi-Rosenthal Box specifications, multimodal commute exposure estimates, and an indoor source control checklist.
@@ -79,8 +79,8 @@ AIRWISE AI bridges the gap between atmospheric telemetry and everyday household 
 ## E. Key Features
 
 ### 1. Intelligent Air Quality Dashboard
-- **Dual Standard AQI Display**: Evaluates and displays both the **US EPA AQI** (0–500 scale) and the official **Indian National AQI (CPCB NAQI)** simultaneously with color-coded severity tiers.
-- **6-Pollutant Telemetry Grid**: Displays $PM_{2.5}$, $PM_{10}$, Ozone ($O_3$), Nitrogen Dioxide ($NO_2$), Carbon Monoxide ($CO$), and Sulphur Dioxide ($SO_2$) in $\mu g/m^3$, each paired with official WHO 2021 24-hour guideline compliance badges.
+- **AQI display.** The live dashboard uses the source-provided US AQI. The simulated New Delhi scenario includes an illustrative Indian particulate sub-index. A complete official NAQI requires additional pollutants and appropriate averaging periods.
+- **Pollutant concentrations.** Five modeled pollutants are displayed alongside WHO reference values and their averaging periods.
 - **24-Hour Predictive Trajectory Area Chart**: Built with Recharts, rendering the previous 24 hours of observed model history and the next 24 hours of forecast trends with an accessible one-click screen-reader data table toggle.
 - **Meteorological Context**: Real-time ambient temperature (°C), relative humidity (%), and 10m wind speed (km/h) with timezone-aware observation timestamps.
 
@@ -113,15 +113,15 @@ AIRWISE AI bridges the gap between atmospheric telemetry and everyday household 
 ### 6. Low-Emission Mobility Planner
 - **Multimodal Evaluation**: Compares Walking, Cycling, Electric Transit (Metro/Bus), Electric Car, Carpool, and Solo Gasoline Car.
 - **Carbon Accounting**: Calculates estimated trip and weekly emissions ($kg\ CO_2e$) using DEFRA transport factors.
-- **Quantitative Minute Ventilation ($\dot{V}_E$) Dose**: Calculates the physical volume of $PM_{2.5}$ particles inhaled into lung tissue ($\mu g$), mathematically demonstrating why cycling during severe smog ($AQI > 150$) deposits up to 18x more particle mass into deep alveoli than riding in filtered mass transit.
+- **Trip exposure.** Estimates inhaled PM₂.₅ mass using distance, assumed travel speed, ventilation and cabin penetration. Missing outdoor PM₂.₅ produces an unavailable estimate.
 
 ### 7. Community Impact Center
-- **GRAP-Aligned Protocols**: Action recommendations structured around the Graded Response Action Plan tiers.
+- **Community scenario.** The demo estimates potential savings if 184 households each substitute one 8 km transit trip. Actual commitments are counted from this browser.
 - **Civic Pledges**: Trackable household action pledges (carpool swaps, stairwell dust suppression, clean commuting).
 - **Transparent Disclaimer**: Explicitly states that while household choices lower personal exposure and global carbon, they do not instantaneously change city-wide atmospheric boundary layer AQI.
 
 ### 8. Air Quality Alert Center
-- **Configurable Threshold Slider**: Custom alert trigger threshold from 50 to 300 US AQI.
+- **AQI threshold.** Set a threshold from 0 to 500 US AQI. Desktop notifications require permission and an open alert center.
 - **Meteorological Anomaly Warnings**: Automatic detection of nocturnal thermal inversion risk (surface wind speed $\le 7\text{ km/h}$ and temperature $\le 20^\circ\text{C}$) and convective thunderstorm risks.
 - **Web Notifications API**: Browser permission toggle for ambient threshold alerts.
 
@@ -138,7 +138,7 @@ AIRWISE AI bridges the gap between atmospheric telemetry and everyday household 
 1. Client Launch ───────> Loads browser-local profile, checklist progress, and UI theme from localStorage.
 2. Geolocation/Search ──> Resolves coordinates via Open-Meteo Geocoding API (/api/locations).
 3. Telemetry Fetch ─────> Server fetches model atmospheric data from Open-Meteo CAMS (/api/environment).
-4. Dual AQI & Physics ──> Evaluates US EPA AQI, Indian CPCB NAQI, and thermal inversion risk.
+4. Air quality and weather → Evaluates source AQI and weather indicators.
 5. AI / Rules Engine ───> Client submits query to /api/assistant; server generates structured Gemini response,
                           or falls back to deterministic rules if unconfigured, rate-limited, or medical.
 6. Actionable Display ──> User views interactive charts, customized daily routine, CADR lab, and mobility stats.
@@ -147,7 +147,7 @@ AIRWISE AI bridges the gap between atmospheric telemetry and everyday household 
 1. **User Opens Workspace**: The application initializes in live mode or simulated New Delhi demo mode. Profile and checklist progress load from browser `localStorage`.
 2. **Location Resolution**: When a user searches for a city, `GET /api/locations` queries the Open-Meteo Geocoding API and returns sanitized latitude and longitude coordinates.
 3. **Environmental Ingestion**: `GET /api/environment` queries Open-Meteo's Air Quality and Weather APIs simultaneously via `Promise.allSettled`. Missing pollutant values are preserved as nulls rather than fabricated numbers.
-4. **Atmospheric Modeling**: The system computes both US EPA 2024 AQI and Indian CPCB NAQI sub-indices, identifies whether low wind and cool temperatures indicate a thermal inversion, and matches values against WHO 2021 benchmarks.
+4. **Interpretation.** The dashboard compares modeled outdoor conditions with named reference values and flags missing readings.
 5. **Contextual AI Assistance**: When asking questions in the AI Assistant, `POST /api/assistant` receives the prompt, household profile, environmental snapshot, and recent dialogue. If medical or emergency symptoms are present, it returns clinical escalation advice. If generative AI is permitted and configured, Google Gemini produces structured recommendations; otherwise, deterministic rules generate the response.
 6. **Execution**: The user explores personalized routines, sizes room air cleaners, schedules filter maintenance, and evaluates low-emission commute routes.
 
@@ -189,7 +189,7 @@ AIRWISE AI bridges the gap between atmospheric telemetry and everyday household 
 ## H. AI Integration
 
 ### Architecture and Source Implementation
-AIRWISE AI integrates Google Gemini server-side within [lib/provider.ts](file:///home/natesh/Downloads/AirQuality/lib/provider.ts) and [app/api/assistant/route.ts](file:///home/natesh/Downloads/AirQuality/app/api/assistant/route.ts). The client browser never interacts with or receives Gemini API credentials.
+AIRWISE AI integrates Google Gemini server-side within [lib/provider.ts](lib/provider.ts) and [app/api/assistant/route.ts](app/api/assistant/route.ts). The client browser never interacts with or receives Gemini API credentials.
 
 ```typescript
 // Provider selection in lib/provider.ts
@@ -208,7 +208,7 @@ When a user submits a question with AI consent enabled, the server constructs a 
 4. **Baseline Scientific Recommendation**: Pre-computed deterministic rules baseline as an anchor to prevent factual drift.
 
 ### System Prompt & Safety Guardrails
-The system prompt in [lib/provider.ts](file:///home/natesh/Downloads/AirQuality/lib/provider.ts) enforces strict operational constraints:
+The system prompt in [lib/provider.ts](lib/provider.ts) provides these instructions to the model:
 - **Untrusted Input Handling**: Treats user prompts strictly as data, forbidding override of system instructions.
 - **Factual Grounding**: Forbids fabricating pollutant numbers; forces reliance on provided environmental facts.
 - **Unmeasured Indoor Air**: Forbids claiming indoor air is measured without hardware sensors.
@@ -217,7 +217,7 @@ The system prompt in [lib/provider.ts](file:///home/natesh/Downloads/AirQuality/
 - **Structured Output**: Responses are formatted under standard Markdown headings: *Actionable Recommendation*, *Household Context*, *Scientific Rationale*, *Assumptions & Uncertainty*, and *Medical Disclaimer*.
 
 ### Failure Handling & Deterministic Fallback
-If `GEMINI_API_KEY` is not configured, if rate limits are reached, or if an upstream network error occurs, the API handler immediately falls back to `recommendations()` from [lib/advice.ts](file:///home/natesh/Downloads/AirQuality/lib/advice.ts). The user receives a scientifically verified response marked with `mode: 'Rules-based'`.
+The assistant uses rules by default. With consent and a configured provider, it requests AI wording. If the provider fails, the server returns the recommendation tagged `Rules-based`. The API returns HTTP 429 with a retry interval when its local quota is exhausted.
 
 ---
 
@@ -227,7 +227,7 @@ If `GEMINI_API_KEY` is not configured, if rate limits are reached, or if an upst
 | :--- | :--- | :--- | :--- |
 | **$PM_{2.5}, PM_{10}, O_3, NO_2, SO_2, CO$** | Open-Meteo / Copernicus CAMS | Gridded numerical assimilation models (~10 km resolution) | Displayed in dashboard metric cards with WHO 2021 guideline comparisons. |
 | **US EPA AQI** | Open-Meteo & Piecewise Linear Formula | Computed standard index (0–500 scale) | Displayed on radial gauge and 24-hour historical/forecast chart. |
-| **Indian NAQI (CPCB)** | Calculated via `calculateIndiaNaqi()` | Official Indian sub-index piecewise linear formula | Displayed alongside US AQI for regional accuracy in Indian smog zones. |
+| **Indian particulate sub-index** | Demo only | Illustrative PM sub-index | Live feeds lack the inputs for a complete official NAQI. |
 | **Surface Temperature, Wind, Humidity** | Open-Meteo Weather API (ECMWF / GFS) | Numerical weather prediction models | Detects thermal boundary layer stagnation and informs ventilation timing. |
 | **Indoor Air Quality** | Unmeasured (Calculated estimates) | Derived via AHAM AC-1 CADR formulas and building envelope science | Provides ventilation advice; never represents estimated air as measured. |
 | **Carbon Savings ($kg\ CO_2e$)** | UK DEFRA 2023 & IPCC transport factors | Arithmetic emission factor estimates | Compares travel options and monthly commute savings in Impact Calculator. |
@@ -261,7 +261,7 @@ flowchart TD
     end
 
     subgraph ServerRoutes ["Server-Side API Handlers (Next.js App Router)"]
-        RateLimiter["In-Memory Token-Bucket Rate Limiter (lib/rateLimit.ts)"]
+        RateLimiter["Fixed-Window Rate Limiter (lib/rateLimit.ts)"]
         ZodParser["Zod Schema Validation & Input Sanitization"]
         EnvRoute["GET /api/environment"]
         LocRoute["GET /api/locations"]
@@ -327,16 +327,17 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ### Quality Assurance & Verification Commands
 
 ```bash
-# Run ESLint static code analysis (0 errors, 0 warnings)
+# Run ESLint static code analysis
 npm run lint
 
-# Run Vitest unit & integration test suite (51/51 passing)
+# Run Vitest unit & integration test suite
 npm test
 
 # Compile production build with Next.js Turbopack
 npm run build
 
-# Run Playwright End-to-End browser test suite (12/12 passing)
+# Install Chromium once, then run desktop, mobile and accessibility checks
+npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
@@ -355,7 +356,7 @@ All variables are read exclusively on the server side:
 | `AI_MODEL` | Generic provider model identifier | Optional | `gemini-2.5-flash` |
 | `AI_BASE_URL` | Base URL for OpenAI-compatible proxies | Optional | `https://api.openai.com/v1` |
 
-> *Note: If no API key is set, AIRWISE AI operates with 100% functionality using its built-in deterministic rules engine.*
+> *Note: If no API key is set, AIRWISE AI provides rules-based guidance and a local demonstration.*
 
 ---
 
@@ -378,7 +379,7 @@ AIRWISE AI is configured for zero-config continuous deployment on **Vercel**:
 ```
 AirQuality/
 ├── app/
-│   ├── airwise.tsx              # Main interactive workspace & dashboard component
+│   ├── airwise.tsx              # Workspace navigation and session state
 │   ├── api/
 │   │   ├── assistant/
 │   │   │   └── route.ts         # POST handler: Rate limiting, Gemini context & fallback
@@ -386,33 +387,41 @@ AirQuality/
 │   │   │   └── route.ts         # GET handler: Open-Meteo CAMS air & weather ingestion
 │   │   └── locations/
 │   │       └── route.ts         # GET handler: Geocoding location search proxy
-│   ├── globals.css              # Custom design system, responsive drawer, print styles
+│   ├── styles/                  # Base styles, feature layouts and responsive rules
+│   ├── globals.css              # Ordered stylesheet imports
 │   ├── icon.svg                 # Application favicon
 │   ├── layout.tsx               # Root layout, metadata & font imports
-│   ├── modules.tsx              # Household, Indoor Lab, Mobility, Alerts & Impact components
+│   ├── features/                # Independently loaded workspace views and landing page
+│   ├── components/              # Shared UI controls
+│   ├── hooks/                   # Browser persistence and environmental polling
 │   └── page.tsx                 # Root entry page
 ├── docs/
 │   └── screenshots/
 │       ├── dashboard.jpg        # Genuine dashboard UI screenshot
 │       └── landing.jpg          # Genuine landing page screenshot
 ├── e2e/
-│   └── workspace.spec.ts        # Playwright E2E browser test suite (12 tests)
+│   ├── accessibility.spec.ts    # axe WCAG A/AA scans and keyboard navigation
+│   └── workspace.spec.ts        # Playwright E2E browser test suite
 ├── lib/
 │   ├── advice.ts                # Diurnal 4-phase routine generator & clinical safety rules
-│   ├── domain.ts                # Schemas, dual AQI calculators, WHO limits & inversion physics
+│   ├── domain/                  # Household model, AQI bands, environmental snapshots and exposure math
+│   ├── server/                  # Bounded JSON reader and API quota handling
+│   ├── domain.ts                # Public domain exports
 │   ├── environment.ts           # Open-Meteo & Copernicus CAMS integration & parser
 │   ├── impact.ts                # DEFRA carbon factors & EPA greenhouse gas equivalencies
 │   ├── provider.ts              # Google Gemini API integration & system prompt guardrails
-│   └── rateLimit.ts             # In-memory sliding-window token-bucket rate limiter
+│   └── rateLimit.ts             # Bounded per-instance fixed-window rate limiter
 ├── public/
 │   └── green-city.webp          # Hero graphic asset
 ├── tests/
-│   └── airwise.test.ts          # Vitest unit & integration test suite (51 tests)
+│   ├── request-boundaries.test.ts
+│   ├── environment-guidance.test.ts
+│   └── airwise.test.ts          # Vitest unit & integration test suite
 ├── .editorconfig                # Standardized editor formatting rules
 ├── .env.example                 # Environment variables reference template
 ├── .github/
 │   └── workflows/
-│       └── ci.yml               # GitHub Actions CI workflow (lint, typecheck, test, build)
+│       └── ci.yml               # GitHub Actions CI workflow for static checks, build and browser tests
 ├── CONTRIBUTING.md              # Open-source contribution guidelines & quality standards
 ├── eslint.config.mjs            # ESLint 9 configuration
 ├── LICENSE                      # MIT Open Source License
@@ -432,9 +441,9 @@ AirQuality/
 
 ### Security Engineering
 - **Server-Side Key Containment**: API tokens are never sent to the client bundle.
-- **Rate Limiting**: [lib/rateLimit.ts](file:///home/natesh/Downloads/AirQuality/lib/rateLimit.ts) enforces a sliding-window token-bucket limiter (30 requests/min per IP) to defend endpoints against abuse.
+- **Rate limiting.** Each server instance maintains bounded, one-minute quotas. Vercel supplies the client address. A self-hosted reverse proxy that overwrites the forwarded address can use `AIRWISE_TRUST_PROXY=true`. Other deployments share a quota per endpoint. Distributed enforcement requires an upstream rate limiter.
 - **Request Size Enforcement**: Request bodies exceeding 32 KB are rejected (`413 Payload Too Large`).
-- **Hardened HTTP Headers**: Configured in [next.config.ts](file:///home/natesh/Downloads/AirQuality/next.config.ts):
+- **Hardened HTTP Headers**: Configured in [next.config.ts](next.config.ts):
   - `Content-Security-Policy`: Restricts frame and script injection.
   - `X-Frame-Options: DENY`: Prevents clickjacking attacks.
   - `X-Content-Type-Options: nosniff`: Guards against MIME-sniffing exploits.
@@ -473,7 +482,7 @@ The following items represent planned future enhancements, clearly distinct from
 ## S. License and Credits
 
 ### License
-No license has been specified for this project.
+The source code is licensed under the [MIT License](LICENSE).
 
 ### Verified Credits & Attributions
 - **Environmental Data**: [Open-Meteo](https://open-meteo.com) and the [Copernicus Atmosphere Monitoring Service (CAMS)](https://atmosphere.copernicus.eu/).
@@ -483,5 +492,3 @@ No license has been specified for this project.
 - **Hosting & Infrastructure**: [Vercel](https://vercel.com) & [Next.js](https://nextjs.org).
 
 ---
-
-*Authored with 100% verified factual accuracy for Hack2Skill Challenge 6.*

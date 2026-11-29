@@ -1,0 +1,92 @@
+/* Responsive Media Queries */
+@media (max-width: 1100px) {
+  .hero-image { min-height: 380px; }
+  .chart-header { flex-wrap: wrap; }
+  .pollutant-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .preset-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  .app-shell { display: block; }
+  .mobile-only { display: inline-flex; }
+  .sidebar {
+    display: none;
+    position: fixed;
+    width: min(300px, 86vw);
+    left: 0;
+    top: 0;
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar.open { display: flex; }
+  .nav-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    border: 0;
+    background: rgba(8, 29, 22, 0.6);
+    backdrop-filter: blur(2px);
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 30px 0 45px;
+  }
+  .hero-image { min-height: 330px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .landing-nav { min-height: 64px; }
+  .landing-nav nav a { display: none; }
+  .hero { padding-top: 24px; gap: 25px; }
+  .hero h1 { font-size: clamp(2.45rem, 10.5vw, 4rem); }
+  .hero-image { min-height: 265px; }
+  .hero-sample { padding: 10px; }
+  .sample-icon { display: none; }
+  .sample-reading { gap: 8px; }
+  .sample-reading strong { font-size: 1.65rem; }
+  .landing-nav { gap: 8px; }
+  .landing-nav nav { gap: 5px; }
+  .landing-nav .btn { padding-inline: 9px; }
+  .landing-nav .brand { font-size: 0.94rem; }
+  .landing-section { padding-top: 38px; }
+  .stats { grid-template-columns: 1fr; gap: 16px; }
+  .feature-grid, .how, .routine { grid-template-columns: 1fr; }
+  .pollutant-grid, .weather-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-grid, .prompt-grid { grid-template-columns: 1fr; }
+  .end-cta, .footer { flex-direction: column; align-items: flex-start; }
+  .guidance { grid-template-columns: auto 1fr; align-items: start; }
+  .guidance .btn { grid-column: 2; justify-self: start; }
+  .topbar .breadcrumb { display: none; }
+  .topbar .location-button { max-width: 78%; }
+  .aqi-heading h2 { flex-wrap: wrap; }
+  .chart { height: 200px; }
+  .science-card { gap: 10px; }
+  .science-card .feature-icon { width: 35px; height: 35px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .sidebar, .topbar, .actions, .landing-nav, .search-form, .btn {
+    display: none !important;
+  }
+  .app-shell, .workspace-main {
+    display: block !important;
+    padding: 0 !important;
+  }
+  .card {
+    border: 1px solid #000 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+}

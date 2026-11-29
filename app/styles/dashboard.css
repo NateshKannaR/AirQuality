@@ -1,0 +1,344 @@
+/* Dashboard Grid & AQI Gauge */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.95fr) minmax(0, 1.65fr);
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.aqi-card, .chart-card {
+  padding: clamp(16px, 2vw, 24px);
+}
+
+.aqi-card {
+  --focus: var(--mint);
+  color: var(--forest-text);
+  background: radial-gradient(ellipse at 55% 7%, #1c5441 0, transparent 65%), var(--forest);
+  border-color: #224739;
+  display: flex;
+  flex-direction: column;
+}
+
+.aqi-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1.13rem;
+}
+
+.aqi-heading .btn {
+  color: var(--forest-text);
+  background: #ffffff10;
+  border-color: #ffffff42;
+}
+
+.aqi-heading .btn:hover {
+  background: #ffffff25;
+  border-color: var(--mint);
+}
+
+.meta {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.aqi-card .meta, .chart-card .meta {
+  margin-top: 4px;
+}
+
+.aqi-card .meta, .aqi-status p, .gauge-center span {
+  color: var(--forest-muted);
+}
+
+.aqi-reading {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+}
+
+.gauge {
+  width: clamp(182px, 19vw, 206px);
+  aspect-ratio: 2 / 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.gauge-arc {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: rotate(-90deg);
+  background: conic-gradient(color-mix(in srgb, var(--level), #fff 35%) var(--fill), #d5f2e132 var(--fill));
+  mask: radial-gradient(farthest-side, transparent 85%, #000 86%);
+}
+
+.gauge-center {
+  position: absolute;
+  bottom: 0;
+  text-align: center;
+  width: 100%;
+  display: grid;
+  line-height: 1.15;
+}
+
+.gauge-center strong {
+  font-size: clamp(2.9rem, 5.8vw, 3.45rem);
+  letter-spacing: -0.08em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-center span {
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+}
+
+.aqi-status {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.aqi-status p {
+  font-size: 0.88rem;
+}
+
+.aqi-status .aqi-category {
+  background: color-mix(in srgb, var(--level), #fff 77%);
+  color: #192723;
+  border: 0;
+}
+
+.aqi-secondary {
+  padding-top: 10px;
+  border-top: 1px solid #ffffff32;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+}
+
+.aqi-secondary small {
+  display: block;
+  color: var(--forest-muted);
+  font-size: 0.78rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  border: 1px solid var(--line);
+}
+
+.badge.danger {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+
+.badge.warning {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.badge.success {
+  background: #d1fae5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.chart {
+  height: 228px;
+  margin-top: 14px;
+}
+
+.chart-range {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chart-range b {
+  color: var(--text);
+  margin-left: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.chart-table summary {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 750;
+}
+
+.segment {
+  display: inline-flex;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+}
+
+.segment button {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 11px;
+  min-height: 36px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.segment button[aria-pressed=true] {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  font-weight: 750;
+}
+
+.empty {
+  min-height: 210px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty svg {
+  margin: 0 auto 8px;
+  color: var(--accent);
+}
+
+.skeleton {
+  margin-top: 8px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, var(--bg) 8%, var(--soft) 18%, var(--bg) 33%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+.section-heading {
+  margin: 24px 0 12px;
+}
+
+.metric-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.pollutant-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.weather-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric {
+  padding: 14px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.metric .feature-icon {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 2px;
+}
+
+.metric h3 {
+  font-size: 0.87rem;
+  color: var(--muted);
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.metric-reading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 5px;
+  line-height: 1;
+}
+
+.metric strong {
+  font-size: 1.75rem;
+  letter-spacing: -0.065em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric small {
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+
+.metric-reference {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 4px;
+}
+
+.metric-note {
+  margin-top: 8px;
+}
+
+.guidance {
+  padding: 16px clamp(14px, 2vw, 24px);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  background: var(--soft);
+  box-shadow: none;
+}
+
+.guidance p {
+  margin-top: 4px;
+}
+
+.guidance a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 750;
+}
+
+.guidance .feature-icon {
+  margin: 0;
+  background: var(--card);
+}

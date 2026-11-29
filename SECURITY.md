@@ -11,8 +11,8 @@ AIRWISE AI is an environmental health assistant engineered with defense-in-depth
 ## Security Controls & Implementation
 1. **Server-Side API Key Isolation**: All Gemini AI credentials (`GEMINI_API_KEY`, `GOOGLE_API_KEY`) remain strictly encapsulated on the Next.js server runtime. No API keys are ever transmitted to or exposed in the client browser.
 2. **Strict Zod Input Validation**: Every API route (`/api/assistant`, `/api/environment`, `/api/locations`) enforces schema bounds on request payloads, coordinates (-90 to +90 lat, -180 to +180 lon), and string lengths.
-3. **Sliding-Window Rate Limiting**: Server endpoints enforce IP-based rate limiting (`lib/rateLimit.ts`) with sliding temporal windows to mitigate denial-of-service and brute force abuse.
-4. **Prompt Injection & AI Guardrails**: The AI orchestration system treats all user queries and profile values strictly as untrusted data inputs, bound by immutable system instructions that forbid clinical diagnoses or medical medication alterations.
+3. **Request quotas.** Fixed windows and bounded storage limit requests per server instance. Forwarded client addresses are trusted on Vercel or when a self-hosted deployment explicitly trusts its proxy. Other installations use a shared quota per route.
+4. **Prompt Injection & AI Guardrails**: The AI orchestration system treats all user queries and profile values strictly as untrusted data inputs, and instructs the provider to avoid diagnoses and prescription changes.
 5. **Content Security Policy (CSP)**: Enterprise HTTP headers in `next.config.ts` restrict script, frame, object, and connection origins with `Strict-Transport-Security` (HSTS), `X-Frame-Options: DENY`, and `X-Content-Type-Options: nosniff`.
 
 ## Reporting a Vulnerability

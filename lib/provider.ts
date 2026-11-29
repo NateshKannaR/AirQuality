@@ -24,22 +24,18 @@ const geminiResponse = z.object({
  * @returns LLM-generated guidance string or null if unconfigured or unreachable
  */
 export async function generateGuidance(context: string): Promise<string | null> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  const genericKey = process.env.AI_API_KEY;
-  const provider = (process.env.AI_PROVIDER || (geminiKey ? 'gemini' : '')).toLowerCase();
-  const apiKey = geminiKey || genericKey;
+  const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
+  if (provider !== 'gemini' && provider !== 'openai') return null;
 
+  const isGemini = provider === 'gemini';
+  const apiKey = isGemini
+    ? process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.AI_API_KEY
+    : process.env.AI_API_KEY;
   if (!apiKey) return null;
 
-  const isGemini = provider === 'gemini' || !process.env.AI_PROVIDER;
-  const isClaudeOrOpenAI = provider === 'openai';
-
-  if (!isGemini && !isClaudeOrOpenAI) return null;
-
-  const model =
-    process.env.GEMINI_MODEL ||
-    process.env.AI_MODEL ||
-    (isGemini ? 'gemini-2.5-flash' : 'gpt-4o-mini');
+  const model = isGemini
+    ? process.env.GEMINI_MODEL || process.env.AI_MODEL || 'gemini-2.5-flash'
+    : process.env.AI_MODEL || 'gpt-4o-mini';
 
   const instructions =
     'You are AIRWISE AI, a specialized environmental health and family wellness assistant developed for Hack2Skill Challenge 6. ' +
@@ -65,6 +61,7 @@ export async function generateGuidance(context: string): Promise<string | null> 
 
     const response = await fetch(endpoint, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         ...(isGemini ? { 'x-goog-api-key': apiKey } : { Authorization: `Bearer ${apiKey}` }),

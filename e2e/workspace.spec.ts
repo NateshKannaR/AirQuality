@@ -1,15 +1,5 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
-
-async function openDemo(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Explore the demo' }).first().click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Air dashboard');
-}
-
-async function goTo(page: Page, info: TestInfo, name: string) {
-  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('navigation', { name: 'Dashboard navigation' }).getByRole('button', { name }).click();
-}
+import { expect, test } from '@playwright/test';
+import { openDemo, goTo } from './navigation';
 
 test('demo displays labeled AQI, forecast, and accessible hourly values', async ({ page }) => {
   await openDemo(page);
@@ -72,4 +62,19 @@ test('live API failure offers retry and a clearly labeled demo', async ({ page }
   await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
   await page.getByRole('button', { name: 'Try demo' }).click();
   await expect(page.getByText(/Demo mode uses simulated/)).toBeVisible();
+});
+
+test('missing live readings remain unavailable across household tools', async ({ page }, info) => {
+  await page.route('**/api/environment?*', route => route.fulfill({ status: 503 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await expect(page.getByText(/Environmental data is unavailable/)).toBeVisible();
+  await goTo(page, info, 'Indoor air lab');
+  await expect(page.getByText('Check outdoor air conditions before opening windows.')).toBeVisible();
+  await goTo(page, info, 'Alert center');
+  await expect(page.getByText('Current weather data is unavailable.')).toBeVisible();
+  await expect(page.getByRole('list').getByText('Unavailable', { exact: true })).toHaveCount(4);
+  await goTo(page, info, 'Community impact');
+  await expect(page.getByText('0 of 6', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Illustrative community goal/)).toHaveCount(0);
 });

@@ -38,6 +38,18 @@ export type ActionItem = {
   confidence: 'Model-informed' | 'Limited';
 };
 
+export function ventilationAdvice(profile: Profile, environment: Environment): string {
+  const aqi = environment.air.values.us_aqi;
+  if (profile.ventilation === 'Mechanical ventilation') {
+    return 'Follow the system’s filtration and outdoor-air settings, and use local advisories when planning adjustments.';
+  }
+  if (aqi === null) return 'Check outdoor air conditions before opening windows.';
+  if (aqi > (profile.children || profile.elderly ? 100 : 150)) {
+    return 'Limit outdoor-air infiltration while outdoor conditions are poor if indoor air is cleaner and it is safe to do so.';
+  }
+  return 'Consider brief ventilation if outdoor air is cleaner than indoor air and weather and safety permit.';
+}
+
 /**
  * Generates structured, deterministic, family-aware daily recommendations and actions based on environmental telemetry.
  * @param profile Family profile and household circumstances
@@ -49,14 +61,17 @@ export function recommendations(profile: Profile, environment: Environment, ques
   const aqi = environment.air.values.us_aqi;
   const category = aqiCategory(aqi).name;
   const known = category !== 'Unavailable';
-  const elevated = known && aqi! > (profile.children || profile.elderly ? 100 : 150);
+  const elevated = aqi !== null && aqi > (profile.children || profile.elderly ? 100 : 150);
   const weatherCode = environment.weather.values.weather_code;
   const storm = weatherCode !== null && weatherCode >= 95;
   const context = known ? `US AQI ${aqi} · ${category}` : 'Outdoor AQI is unavailable';
 
-  const forecast = environment.series
-    .filter(point => point.time > environment.referenceTime && point.aqi !== null)
-    .sort((a, b) => a.aqi! - b.aqi!)[0];
+  let forecast: { time: number; aqi: number } | undefined;
+  for (const point of environment.series) {
+    if (point.time > environment.referenceTime && point.aqi !== null && (!forecast || point.aqi < forecast.aqi)) {
+      forecast = { time: point.time, aqi: point.aqi };
+    }
+  }
 
   const household = [
     profile.children && 'children',
@@ -73,14 +88,6 @@ export function recommendations(profile: Profile, environment: Environment, ques
     : elevated
     ? 'Move strenuous activities indoors or shorten them and lower their intensity.'
     : 'Consider a shorter outdoor activity if local conditions, weather, and individual needs allow.';
-
-  const ventilation = profile.ventilation === 'Mechanical ventilation'
-    ? 'Follow the system’s filtration and outdoor-air settings, and use local advisories when planning adjustments.'
-    : !known
-    ? 'Check outdoor air conditions before opening windows.'
-    : elevated
-    ? 'Limit outdoor-air infiltration while outdoor conditions are poor if indoor air is cleaner and it is safe to do so.'
-    : 'Consider brief ventilation if outdoor air is cleaner than indoor air and weather and safety permit.';
 
   const filtration = profile.purifier
     ? 'Run and maintain your purifier according to its manual. Filtration can reduce airborne particles, with results depending on room size and airflow.'
@@ -107,58 +114,46 @@ export function recommendations(profile: Profile, environment: Environment, ques
   const confidence: ActionItem['confidence'] =
     environment.mode === 'model' && known ? 'Model-informed' : 'Limited';
 
-  const actions: ActionItem[] = [
-    {
-      phase: 'Morning',
-      time: profile.children ? profile.school : profile.work,
-      priority: elevated || storm ? 'High' : 'Routine',
-      action: outdoorAction,
-      why: 'Heavy exertion increases the amount of air you breathe. Shorter or gentler activity can reduce exposure.',
-      basis,
-      limitation,
-      confidence,
-    },
-    {
-      phase: 'Evening',
-      time: profile.work,
-      priority: 'Routine',
-      action: commute,
-      why: 'Shared or avoided trips may reduce per-person travel emissions, depending on the vehicle, occupancy and distance.',
-      basis,
-      limitation,
-      confidence,
-    },
-    {
-      phase: 'Midday',
-      time: forecast ? timeLabel(forecast.time, environment.timezone) : 'Midday',
-      priority: elevated ? 'High' : 'Routine',
-      action: ventilation,
-      why: forecast
-        ? `Lowest available upcoming hourly AQI is ${forecast.aqi}. Recheck outdoor air and weather at that time.`
-        : 'Ventilation can dilute indoor pollutants when incoming air is cleaner.',
-      basis,
-      limitation,
-      confidence,
-    },
-    {
-      phase: 'Night',
-      time: '18:00',
-      priority: 'Routine',
-      action: filtration,
-      why: `Source control and suitable filtration can reduce indoor particle exposure in your ${profile.home.toLowerCase()}.`,
-      basis,
-      limitation,
-      confidence,
-    },
-  ];
-
-  const selected = indoor.test(question)
-    ? [actions[2], actions[3]]
-    : travel.test(question)
-    ? [actions[1], actions[0]]
-    : /routine|day plan/i.test(question)
-    ? actions
-    : [actions[0], actions[2], actions[3]];
+  const evidence = { basis, limitation, confidence };
+  const activity: ActionItem = {
+    phase: 'Morning',
+    time: profile.children ? profile.school : profile.work,
+    priority: elevated || storm ? 'High' : 'Routine',
+    action: outdoorAction,
+    why: 'Heavy exertion increases the amount of air you breathe. Shorter or gentler activity can reduce exposure.',
+    ...evidence,
+  };
+  const commuteAction: ActionItem = {
+    phase: 'Morning',
+    time: profile.work,
+    priority: 'Routine',
+    action: commute,
+    why: 'Shared or avoided trips may reduce per-person travel emissions, depending on the vehicle, occupancy and distance.',
+    ...evidence,
+  };
+  const ventilation: ActionItem = {
+    phase: 'Midday',
+    time: forecast ? timeLabel(forecast.time, environment.timezone, true) : 'Midday',
+    priority: elevated ? 'High' : 'Routine',
+    action: ventilationAdvice(profile, environment),
+    why: forecast
+      ? `Lowest available upcoming hourly AQI is ${forecast.aqi}. Recheck outdoor air and weather at that time.`
+      : 'Ventilation can dilute indoor pollutants when incoming air is cleaner.',
+    ...evidence,
+  };
+  const filtrationAction: ActionItem = {
+    phase: 'Night',
+    time: '18:00',
+    priority: 'Routine',
+    action: filtration,
+    why: `Source control and suitable filtration can reduce indoor particle exposure in your ${profile.home.toLowerCase()}.`,
+    ...evidence,
+  };
+  const actions = [activity, commuteAction, ventilation, filtrationAction];
+  let selected = [activity, ventilation, filtrationAction];
+  if (indoor.test(question)) selected = [ventilation, filtrationAction];
+  else if (travel.test(question)) selected = [commuteAction, activity];
+  else if (/routine|day plan/i.test(question)) selected = actions;
 
   const reply = shouldUseRules(question)
     ? medicalGuidance

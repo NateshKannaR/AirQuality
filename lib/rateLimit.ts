@@ -1,8 +1,3 @@
-/**
- * In-memory sliding-window token bucket rate limiter for server-side API endpoints.
- * Operates with O(1) amortized lookup and periodic eviction to prevent memory growth.
- */
-
 type RateLimitRecord = {
   count: number;
   resetAt: number;
@@ -10,34 +5,30 @@ type RateLimitRecord = {
 
 const store = new Map<string, RateLimitRecord>();
 
-// Clean up stale entries every 5 minutes to prevent memory leaks
-if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [key, record] of store.entries()) {
-      if (now > record.resetAt) {
-        store.delete(key);
-      }
-    }
-  }, 300000).unref?.();
-}
+const MAX_BUCKETS = 10_000;
+const CLEANUP_INTERVAL_MS = 60_000;
+let nextCleanup = 0;
 
-/**
- * Checks whether an incoming request from an identifier exceeds the allowed quota within the temporal window.
- * @param identifier Client IP or token identifier
- * @param limit Maximum allowed requests per window
- * @param windowMs Time window in milliseconds
- * @returns Rate limit status object with allowed boolean, remaining quota, and reset time in seconds
- */
+/** Fixed windows are local to one server instance. Expired buckets are reclaimed on demand. */
 export function checkRateLimit(
   identifier: string,
   limit: number,
   windowMs: number
 ): { allowed: boolean; remaining: number; resetInSec: number } {
   const now = Date.now();
-  const existing = store.get(identifier);
+  if (now >= nextCleanup) {
+    for (const [key, record] of store) {
+      if (record.resetAt <= now) store.delete(key);
+    }
+    nextCleanup = now + CLEANUP_INTERVAL_MS;
+  }
 
-  if (!existing || now > existing.resetAt) {
+  const existing = store.get(identifier);
+  if (!existing && store.size >= MAX_BUCKETS) {
+    return { allowed: false, remaining: 0, resetInSec: Math.ceil((nextCleanup - now) / 1000) };
+  }
+
+  if (!existing || now >= existing.resetAt) {
     store.set(identifier, {
       count: 1,
       resetAt: now + windowMs,

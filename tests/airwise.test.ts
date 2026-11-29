@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { GET as readAir } from '../app/api/environment/route';
@@ -143,7 +144,7 @@ describe('environmental scientific metrics & risk assessment', () => {
     }
   });
 
-  it('enforces sliding-window rate limiting', () => {
+  it('enforces fixed-window rate limiting', () => {
     const id = 'test-client-' + Date.now();
     const first = checkRateLimit(id, 2, 5000);
     expect(first.allowed).toBe(true);
@@ -264,152 +265,154 @@ describe('assistant', () => {
     expect(await generateGuidance('context')).toBe('Scoped guidance.');
     expect(await generateGuidance('context')).toBeNull();
   });
+});
 
-  describe('dual standard AQI and environmental physics calculations', () => {
-    it('calculates revised US EPA 2024 AQI piecewise linear values', () => {
-      expect(calculateUsAqi(null, null)).toBeNull();
-      expect(calculateUsAqi(8.0)).toBeLessThanOrEqual(50);
-      expect(calculateUsAqi(25.0)).toBeGreaterThan(50);
-      expect(calculateUsAqi(25.0)).toBeLessThanOrEqual(100);
-      expect(calculateUsAqi(78.0)).toBeGreaterThan(150);
-      expect(calculateUsAqi(78.0)).toBeLessThanOrEqual(200);
-    });
+describe('dual standard AQI and environmental physics calculations', () => {
+  it('calculates revised US EPA 2024 AQI piecewise linear values', () => {
+    expect(calculateUsAqi(null, null)).toBeNull();
+    expect(calculateUsAqi(8.0)).toBeLessThanOrEqual(50);
+    expect(calculateUsAqi(25.0)).toBeGreaterThan(50);
+    expect(calculateUsAqi(25.0)).toBeLessThanOrEqual(100);
+    expect(calculateUsAqi(78.0)).toBeGreaterThan(150);
+    expect(calculateUsAqi(78.0)).toBeLessThanOrEqual(200);
+  });
 
-    it('calculates Indian CPCB National AQI (NAQI) sub-indices', () => {
-      expect(calculateIndiaNaqi(null, null).index).toBeNull();
-      const good = calculateIndiaNaqi(20, 40);
-      expect(good.category).toBe('Good');
-      expect(good.index).toBeLessThanOrEqual(50);
+  it('calculates Indian CPCB National AQI (NAQI) sub-indices', () => {
+    expect(calculateIndiaNaqi(null, null).index).toBeNull();
+    const good = calculateIndiaNaqi(20, 40);
+    expect(good.category).toBe('Good');
+    expect(good.index).toBeLessThanOrEqual(50);
 
-      const satisfactory = calculateIndiaNaqi(45, 80);
-      expect(satisfactory.category).toBe('Satisfactory');
+    const satisfactory = calculateIndiaNaqi(45, 80);
+    expect(satisfactory.category).toBe('Satisfactory');
 
-      const moderate = calculateIndiaNaqi(78, 140);
-      expect(moderate.category).toBe('Moderately Polluted');
+    const moderate = calculateIndiaNaqi(78, 140);
+    expect(moderate.category).toBe('Moderately Polluted');
 
-      const severe = calculateIndiaNaqi(300, 480);
-      expect(severe.category).toBe('Severe');
-      expect(severe.index).toBeGreaterThan(400);
-    });
+    const severe = calculateIndiaNaqi(300, 480);
+    expect(severe.category).toBe('Severe');
+    expect(severe.index).toBeGreaterThan(400);
+  });
 
-    it('calculates minute ventilation and inhaled PM2.5 particulate lung dose', () => {
-      const cycleDose = calculateMinuteVentilationDose('Cycle', 10, 80);
-      const transitDose = calculateMinuteVentilationDose('Public transport', 10, 80);
-      const remoteDose = calculateMinuteVentilationDose('Remote work', 10, 80);
+  it('calculates minute ventilation and inhaled PM2.5 particulate lung dose', () => {
+    const cycleDose = calculateMinuteVentilationDose('Cycle', 10, 80);
+    const transitDose = calculateMinuteVentilationDose('Public transport', 10, 80);
+    const remoteDose = calculateMinuteVentilationDose('Remote work', 10, 80);
 
-      expect(cycleDose.doseUg).toBeGreaterThan(transitDose.doseUg * 5);
-      expect(cycleDose.ventilationRateLpm).toBe(40);
-      expect(remoteDose.doseUg).toBe(0);
-    });
+    assert.ok(transitDose.doseUg !== null);
+    expect(cycleDose.doseUg).toBeGreaterThan(transitDose.doseUg * 5);
+    expect(cycleDose.ventilationRateLpm).toBe(40);
+    expect(remoteDose.doseUg).toBe(0);
+  });
 
-    it('calculates Corsi-Rosenthal Box DIY Clean Air metrics and cost efficiency', () => {
-      const cr = calculateCorsiRosenthalBox(25);
-      expect(cr.cadrCfm).toBe(220);
-      expect(cr.ach).toBeGreaterThan(4);
-      expect(cr.costUsd).toBeLessThan(60);
-      expect(cr.commercialEquivUsd).toBeGreaterThan(200);
-    });
+  it('calculates Corsi-Rosenthal Box DIY Clean Air metrics and cost efficiency', () => {
+    const cr = calculateCorsiRosenthalBox(25);
+    expect(cr.cadrCfm).toBe(220);
+    expect(cr.ach).toBeGreaterThan(4);
+    expect(cr.costUsd).toBeLessThan(60);
+    expect(cr.commercialEquivUsd).toBeGreaterThan(200);
+  });
 
-    it('validates HTTP 413 for conversation payloads exceeding 32KB', async () => {
-      const largeQuestion = 'a'.repeat(33000);
-      const response = await ask(
-        new NextRequest('https://airwise.test/api/assistant', {
-          method: 'POST',
-          body: largeQuestion,
-        })
-      );
-      expect(response.status).toBe(413);
-    });
+  it('validates HTTP 413 for conversation payloads exceeding 32KB', async () => {
+    const largeQuestion = 'a'.repeat(33000);
+    const response = await ask(
+      new NextRequest('https://airwise.test/api/assistant', {
+        method: 'POST',
+        body: largeQuestion,
+      })
+    );
+    expect(response.status).toBe(413);
+  });
 
-    it('validates HTTP 400 for malformed JSON request bodies', async () => {
-      const response = await ask(
-        new NextRequest('https://airwise.test/api/assistant', {
-          method: 'POST',
-          body: '{ invalid json',
-        })
-      );
-      expect(response.status).toBe(400);
-    });
+  it('validates HTTP 400 for malformed JSON request bodies', async () => {
+    const response = await ask(
+      new NextRequest('https://airwise.test/api/assistant', {
+        method: 'POST',
+        body: '{ invalid json',
+      })
+    );
+    expect(response.status).toBe(400);
+  });
 
-    it('tests US AQI 2024 piecewise linear interpolation boundary values', () => {
-      expect(calculateUsAqi(0.0)).toBe(0);
-      expect(calculateUsAqi(9.0)).toBe(50);
-      expect(calculateUsAqi(9.1)).toBe(51);
-      expect(calculateUsAqi(35.4)).toBe(100);
-      expect(calculateUsAqi(35.5)).toBe(101);
-      expect(calculateUsAqi(55.4)).toBe(150);
-      expect(calculateUsAqi(55.5)).toBe(151);
-      expect(calculateUsAqi(125.4)).toBe(200);
-      expect(calculateUsAqi(125.5)).toBe(201);
-      expect(calculateUsAqi(225.4)).toBe(300);
-      expect(calculateUsAqi(225.5)).toBe(301);
-      expect(calculateUsAqi(325.4)).toBe(400);
-      expect(calculateUsAqi(500.4)).toBe(500);
-    });
+  it('tests US AQI 2024 piecewise linear interpolation boundary values', () => {
+    expect(calculateUsAqi(0.0)).toBe(0);
+    expect(calculateUsAqi(9.0)).toBe(50);
+    expect(calculateUsAqi(9.1)).toBe(51);
+    expect(calculateUsAqi(35.4)).toBe(100);
+    expect(calculateUsAqi(35.5)).toBe(101);
+    expect(calculateUsAqi(55.4)).toBe(150);
+    expect(calculateUsAqi(55.5)).toBe(151);
+    expect(calculateUsAqi(125.4)).toBe(200);
+    expect(calculateUsAqi(125.5)).toBe(201);
+    expect(calculateUsAqi(225.4)).toBe(300);
+    expect(calculateUsAqi(225.5)).toBe(301);
+    expect(calculateUsAqi(275.4)).toBe(400);
+    expect(calculateUsAqi(325.4)).toBe(500);
+    expect(calculateUsAqi(500.4)).toBe(500);
+  });
 
-    it('tests India CPCB NAQI piecewise linear interpolation boundary values', () => {
-      expect(calculateIndiaNaqi(0, 0).index).toBe(0);
-      expect(calculateIndiaNaqi(30, 0).index).toBe(50);
-      expect(calculateIndiaNaqi(31, 0).index).toBe(51);
-      expect(calculateIndiaNaqi(60, 0).index).toBe(100);
-      expect(calculateIndiaNaqi(61, 0).index).toBe(101);
-      expect(calculateIndiaNaqi(90, 0).index).toBe(200);
-      expect(calculateIndiaNaqi(91, 0).index).toBe(201);
-      expect(calculateIndiaNaqi(120, 0).index).toBe(300);
-      expect(calculateIndiaNaqi(121, 0).index).toBe(301);
-      expect(calculateIndiaNaqi(250, 0).index).toBe(400);
-      expect(calculateIndiaNaqi(251, 0).index).toBe(401);
-      expect(calculateIndiaNaqi(500, 0).index).toBe(500);
-    });
+  it('tests India CPCB NAQI piecewise linear interpolation boundary values', () => {
+    expect(calculateIndiaNaqi(0, 0).index).toBe(0);
+    expect(calculateIndiaNaqi(30, 0).index).toBe(50);
+    expect(calculateIndiaNaqi(31, 0).index).toBe(51);
+    expect(calculateIndiaNaqi(60, 0).index).toBe(100);
+    expect(calculateIndiaNaqi(61, 0).index).toBe(101);
+    expect(calculateIndiaNaqi(90, 0).index).toBe(200);
+    expect(calculateIndiaNaqi(91, 0).index).toBe(201);
+    expect(calculateIndiaNaqi(120, 0).index).toBe(300);
+    expect(calculateIndiaNaqi(121, 0).index).toBe(301);
+    expect(calculateIndiaNaqi(250, 0).index).toBe(400);
+    expect(calculateIndiaNaqi(251, 0).index).toBe(401);
+    expect(calculateIndiaNaqi(500, 0).index).toBe(500);
+  });
 
-    it('tests US EPA AQI PM10 breakpoint interpolation across full spectrum', () => {
-      expect(calculateUsAqi(null, 54)).toBe(50);
-      expect(calculateUsAqi(null, 55)).toBe(51);
-      expect(calculateUsAqi(null, 154)).toBe(100);
-      expect(calculateUsAqi(null, 155)).toBe(101);
-      expect(calculateUsAqi(null, 254)).toBe(150);
-      expect(calculateUsAqi(null, 255)).toBe(151);
-      expect(calculateUsAqi(null, 354)).toBe(200);
-      expect(calculateUsAqi(null, 355)).toBe(201);
-      expect(calculateUsAqi(null, 424)).toBe(300);
-      expect(calculateUsAqi(null, 425)).toBe(301);
-      expect(calculateUsAqi(null, 504)).toBe(400);
-      expect(calculateUsAqi(null, 604)).toBe(500);
-    });
+  it('tests US EPA AQI PM10 breakpoint interpolation across full spectrum', () => {
+    expect(calculateUsAqi(null, 54)).toBe(50);
+    expect(calculateUsAqi(null, 55)).toBe(51);
+    expect(calculateUsAqi(null, 154)).toBe(100);
+    expect(calculateUsAqi(null, 155)).toBe(101);
+    expect(calculateUsAqi(null, 254)).toBe(150);
+    expect(calculateUsAqi(null, 255)).toBe(151);
+    expect(calculateUsAqi(null, 354)).toBe(200);
+    expect(calculateUsAqi(null, 355)).toBe(201);
+    expect(calculateUsAqi(null, 424)).toBe(300);
+    expect(calculateUsAqi(null, 425)).toBe(301);
+    expect(calculateUsAqi(null, 504)).toBe(389);
+    expect(calculateUsAqi(null, 604)).toBe(500);
+  });
 
-    it('tests India CPCB NAQI PM10 breakpoint interpolation across full spectrum', () => {
-      expect(calculateIndiaNaqi(0, 50).index).toBe(50);
-      expect(calculateIndiaNaqi(0, 51).index).toBe(51);
-      expect(calculateIndiaNaqi(0, 100).index).toBe(100);
-      expect(calculateIndiaNaqi(0, 101).index).toBe(101);
-      expect(calculateIndiaNaqi(0, 250).index).toBe(200);
-      expect(calculateIndiaNaqi(0, 251).index).toBe(201);
-      expect(calculateIndiaNaqi(0, 350).index).toBe(300);
-      expect(calculateIndiaNaqi(0, 351).index).toBe(301);
-      expect(calculateIndiaNaqi(0, 430).index).toBe(400);
-      expect(calculateIndiaNaqi(0, 431).index).toBe(401);
-      expect(calculateIndiaNaqi(0, 500).index).toBe(500);
-    });
+  it('tests India CPCB NAQI PM10 breakpoint interpolation across full spectrum', () => {
+    expect(calculateIndiaNaqi(0, 50).index).toBe(50);
+    expect(calculateIndiaNaqi(0, 51).index).toBe(51);
+    expect(calculateIndiaNaqi(0, 100).index).toBe(100);
+    expect(calculateIndiaNaqi(0, 101).index).toBe(101);
+    expect(calculateIndiaNaqi(0, 250).index).toBe(200);
+    expect(calculateIndiaNaqi(0, 251).index).toBe(201);
+    expect(calculateIndiaNaqi(0, 350).index).toBe(300);
+    expect(calculateIndiaNaqi(0, 351).index).toBe(301);
+    expect(calculateIndiaNaqi(0, 430).index).toBe(400);
+    expect(calculateIndiaNaqi(0, 431).index).toBe(401);
+    expect(calculateIndiaNaqi(0, 500).index).toBe(500);
+  });
 
-    it('verifies client IP isolation under sliding-window rate limiter', () => {
-      const clientA = 'isolated-client-a-' + Date.now();
-      const clientB = 'isolated-client-b-' + Date.now();
+  it('verifies client IP isolation under fixed-window rate limiter', () => {
+    const clientA = 'isolated-client-a-' + Date.now();
+    const clientB = 'isolated-client-b-' + Date.now();
 
-      // Exhaust client A quota
-      checkRateLimit(clientA, 1, 10000);
-      const blockedA = checkRateLimit(clientA, 1, 10000);
-      expect(blockedA.allowed).toBe(false);
+    // Exhaust client A quota
+    checkRateLimit(clientA, 1, 10000);
+    const blockedA = checkRateLimit(clientA, 1, 10000);
+    expect(blockedA.allowed).toBe(false);
 
-      // Client B should remain unconstrained
-      const allowedB = checkRateLimit(clientB, 1, 10000);
-      expect(allowedB.allowed).toBe(true);
-      expect(allowedB.remaining).toBe(0);
-    });
+    // Client B should remain unconstrained
+    const allowedB = checkRateLimit(clientB, 1, 10000);
+    expect(allowedB.allowed).toBe(true);
+    expect(allowedB.remaining).toBe(0);
+  });
 
-    it('verifies emission factors and zero-tailpipe modes in mobility model', () => {
-      expect(travelSavings(10, 5, 0)).toBeCloseTo(8.5); // 10 * 5 * 0.17
-      expect(travelSavings(0, 10, 0)).toBe(0);
-      expect(travelSavings(10, 0, 0)).toBe(0);
-    });
+  it('verifies emission factors and zero-tailpipe modes in mobility model', () => {
+    expect(travelSavings(10, 5, 0)).toBeCloseTo(8.5); // 10 * 5 * 0.17
+    expect(travelSavings(0, 10, 0)).toBe(0);
+    expect(travelSavings(10, 0, 0)).toBe(0);
   });
 });

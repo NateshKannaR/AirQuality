@@ -1,16 +1,17 @@
+import { readJson } from '../../../lib/server/read-json';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defaultProfile, demoEnvironment, profileSchema, sourceLabel } from '../../../lib/domain';
 import { getEnvironment } from '../../../lib/environment';
 import { recommendations, shouldUseRules } from '../../../lib/advice';
 import { generateGuidance } from '../../../lib/provider';
-import { checkRateLimit } from '../../../lib/rateLimit';
+import { enforceRequestLimit } from '../../../lib/server/request-limit';
 
 const requestSchema = z.object({
   question: z.string().trim().min(1).max(800),
   profile: profileSchema,
   demo: z.boolean(),
-  allowAI: z.boolean().default(true),
+  allowAI: z.boolean().default(false),
   history: z
     .array(
       z.object({
@@ -23,29 +24,13 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  // Client IP rate limiting
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anonymous-client';
-  const { allowed, resetInSec } = checkRateLimit(`assistant:${ip}`, 30, 60000);
-  if (!allowed) {
-    return NextResponse.json(
-      { error: `Rate limit reached. Please wait ${resetInSec} seconds before sending another message.` },
-      { status: 429 }
-    );
-  }
+  const limited = enforceRequestLimit(request, 'assistant');
+  if (limited) return limited;
 
-  const raw = await request.text();
-  if (raw.length > 32000) {
-    return NextResponse.json({ error: 'Conversation payload is too large.' }, { status: 413 });
-  }
+  const body = await readJson(request, 32_000);
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status });
 
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON request format.' }, { status: 400 });
-  }
-
-  const parsed = requestSchema.safeParse(body);
+  const parsed = requestSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Check your question and household profile parameters.', details: parsed.error.format() },
