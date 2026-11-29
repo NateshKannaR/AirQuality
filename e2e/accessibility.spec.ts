@@ -3,7 +3,6 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { goTo, openDemo } from './navigation';
 
 async function audit(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
