@@ -62,7 +62,7 @@ export default function Mobility({
         />
       </div>
 
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Commute modes and PM2.5 exposure comparison table">
         <table>
           <thead>
             <tr>

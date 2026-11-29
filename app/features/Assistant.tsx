@@ -123,7 +123,7 @@ export default function Assistant({
 
       {/* Message Thread */}
       {messages.length > 0 && (
-        <div className="thread" role="log" aria-label="Assistant conversation history" aria-live="polite">
+        <div className="thread" tabIndex={0} role="log" aria-label="Assistant conversation history" aria-live="polite">
           {messages.map((message, index) => (
             <article
               key={index}

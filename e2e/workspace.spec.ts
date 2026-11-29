@@ -67,7 +67,7 @@ test('live API failure offers retry and a clearly labeled demo', async ({ page }
 test('missing live readings remain unavailable across household tools', async ({ page }, info) => {
   await page.route('**/api/environment?*', route => route.fulfill({ status: 503 }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Get started' }).first().click();
   await expect(page.getByText(/Environmental data is unavailable/)).toBeVisible();
   await goTo(page, info, 'Indoor air lab');
   await expect(page.getByText('Check outdoor air conditions before opening windows.')).toBeVisible();

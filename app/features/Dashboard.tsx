@@ -151,7 +151,7 @@ export default function Dashboard({
               </div>
               <details className="chart-table">
                 <summary>View hourly values</summary>
-                <div className="table-scroll">
+                <div className="table-scroll" tabIndex={0} role="region" aria-label="Hourly air quality values table">
                   <table>
                     <thead><tr><th scope="col">Local time</th><th scope="col">US AQI</th><th scope="col">Category</th></tr></thead>
                     <tbody>

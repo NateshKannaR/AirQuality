@@ -177,7 +177,7 @@ export default function Indoor({
           </div>
           <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Material Cost</span>
-            <strong style={{ fontSize: '1.15rem', color: '#158456' }}>~₹{crBox.costInr.toLocaleString('en-IN')} (${crBox.costUsd})</strong>
+            <strong style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>~₹{crBox.costInr.toLocaleString('en-IN')} (${crBox.costUsd})</strong>
             <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>vs ₹18,000+ ($220) commercial unit</small>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { goTo, openDemo } from './navigation';
 
 async function audit(page: Page) {
@@ -9,16 +9,55 @@ async function audit(page: Page) {
   expect(violations.map(issue => ({ rule: issue.id, elements: issue.nodes.map(node => node.target) }))).toEqual([]);
 }
 
-test('landing page, dark dashboard and family form pass automated accessibility checks', async ({ page }, info) => {
+async function switchTheme(page: Page, info: TestInfo, name: 'dark' | 'light') {
+  const targetLabel = name === 'dark' ? 'Switch to dark mode' : 'Switch to light mode';
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: targetLabel }).click();
+    await page.getByRole('button', { name: 'Close menu', exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: targetLabel }).click();
+  }
+}
+
+test('landing page and all workspace views pass automated accessibility checks in light and dark modes', async ({ page }, info) => {
+  test.setTimeout(90000);
   await page.goto('/');
   await audit(page);
+
+  // Switch to dark mode on landing page and audit
   await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await audit(page);
+
+  // Switch back to light mode and enter demo
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
   await page.getByRole('button', { name: 'Explore the demo' }).first().click();
   await page.getByRole('heading', { name: 'Outdoor air quality' }).waitFor();
   await audit(page);
-  await goTo(page, info, 'Family profile');
-  await page.getByRole('heading', { name: 'Personalized Family Profile' }).waitFor();
+
+  const views = [
+    'AI assistant',
+    'Daily routine',
+    'Indoor air lab',
+    'Mobility planner',
+    'Community impact',
+    'Alert center',
+    'Impact calculator',
+    'Family profile',
+  ];
+
+  for (const view of views) {
+    await goTo(page, info, view);
+    await audit(page);
+  }
+
+  // Also audit all views in dark mode
+  await switchTheme(page, info, 'dark');
   await audit(page);
+  for (const view of views) {
+    await goTo(page, info, view);
+    await audit(page);
+  }
 });
 
 test('keyboard users can navigate the workspace and recover focus', async ({ page }, info) => {
