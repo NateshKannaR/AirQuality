@@ -22,6 +22,13 @@ async function load(base: string, params: Record<string, string>) {
   return upstreamSchema.parse(await response.json());
 }
 
+/**
+ * Retrieves atmospheric air quality and weather telemetry for a geographic location from Open-Meteo and Copernicus CAMS feeds.
+ * Resiliently handles partial failures without inventing synthetic data.
+ * @param location Geographic coordinates and name
+ * @param now Reference timestamp in milliseconds
+ * @returns Environment telemetry snapshot with mode, air pollutants, meteorology, and hourly trajectory
+ */
 export async function getEnvironment(location: Location, now = Date.now()): Promise<Environment> {
   const common = {
     latitude: String(location.lat),

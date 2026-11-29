@@ -122,6 +122,9 @@ function Landing({
 }) {
   return (
     <div className="landing">
+      <a className="skip" href="#main-content">
+        Skip to main content
+      </a>
       <header className="landing-nav wrap">
         <Brand />
         <nav aria-label="Main navigation">
@@ -133,7 +136,7 @@ function Landing({
             onClick={toggleTheme}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
+            {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
           <button className="btn primary" onClick={() => enter(false)}>
             Get started

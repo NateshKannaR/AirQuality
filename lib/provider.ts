@@ -18,6 +18,11 @@ const geminiResponse = z.object({
   ).min(1),
 });
 
+/**
+ * Calls the server-side Google Gemini (or OpenAI fallback) model with strict guardrails and prompt boundaries.
+ * @param context Structured JSON context containing user query, family profile, and environmental data
+ * @returns LLM-generated guidance string or null if unconfigured or unreachable
+ */
 export async function generateGuidance(context: string): Promise<string | null> {
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   const genericKey = process.env.AI_API_KEY;

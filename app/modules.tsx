@@ -283,9 +283,10 @@ export function Household({
             min={1}
             max={30}
           />
-          <label>
+          <label htmlFor="profile-work-time">
             Work start time
             <input
+              id="profile-work-time"
               type="time"
               required
               aria-label="Work start time"
@@ -293,9 +294,10 @@ export function Household({
               onChange={e => update('work', e.target.value)}
             />
           </label>
-          <label>
+          <label htmlFor="profile-school-time">
             School start time
             <input
+              id="profile-school-time"
               type="time"
               required
               aria-label="School start time"
@@ -303,9 +305,10 @@ export function Household({
               onChange={e => update('school', e.target.value)}
             />
           </label>
-          <label>
+          <label htmlFor="profile-transport-mode">
             Primary commute mode
             <select
+              id="profile-transport-mode"
               aria-label="Primary commute mode"
               value={draft.transport}
               onChange={e => update('transport', e.target.value as Profile['transport'])}
@@ -325,9 +328,10 @@ export function Household({
             max={300}
             step={0.5}
           />
-          <label>
+          <label htmlFor="profile-home-type">
             Home architecture
             <select
+              id="profile-home-type"
               aria-label="Home architecture"
               value={draft.home}
               onChange={e => update('home', e.target.value as Profile['home'])}
@@ -339,9 +343,10 @@ export function Household({
               ))}
             </select>
           </label>
-          <label>
+          <label htmlFor="profile-ventilation-type">
             Ventilation setup
             <select
+              id="profile-ventilation-type"
               aria-label="Ventilation setup"
               value={draft.ventilation}
               onChange={e => update('ventilation', e.target.value as Profile['ventilation'])}
@@ -357,9 +362,10 @@ export function Household({
               ))}
             </select>
           </label>
-          <label>
+          <label htmlFor="profile-budget-sensitivity">
             Budget sensitivity for clean air solutions
             <select
+              id="profile-budget-sensitivity"
               aria-label="Budget sensitivity for clean air solutions"
               value={draft.budget}
               onChange={e => update('budget', e.target.value as Profile['budget'])}
@@ -371,9 +377,10 @@ export function Household({
               ))}
             </select>
           </label>
-          <label>
+          <label htmlFor="profile-outdoor-window">
             Preferred outdoor activity window
             <select
+              id="profile-outdoor-window"
               aria-label="Preferred outdoor activity window"
               value={draft.outdoorWindow}
               onChange={e => update('outdoorWindow', e.target.value as Profile['outdoorWindow'])}
@@ -390,9 +397,10 @@ export function Household({
               ))}
             </select>
           </label>
-          <label style={{ gridColumn: 'span 2' }}>
+          <label htmlFor="profile-lifestyle-notes" style={{ gridColumn: 'span 2' }}>
             Family lifestyle notes (e.g. evening jogs, terrace garden, balcony smoking neighbors)
             <input
+              id="profile-lifestyle-notes"
               maxLength={300}
               aria-label="Family lifestyle notes"
               value={draft.lifestyle}
@@ -411,10 +419,13 @@ export function Household({
             ['purifier', 'Air purifier'],
           ].map(([key, label]) => {
             const field = key as 'children' | 'elderly' | 'pets' | 'purifier';
+            const checkId = `profile-check-${field}`;
             return (
-              <label className="check" key={field}>
+              <label htmlFor={checkId} className="check" key={field}>
                 <input
+                  id={checkId}
                   type="checkbox"
+                  aria-label={label}
                   checked={draft[field]}
                   onChange={e => update(field, e.target.checked)}
                 />
@@ -540,25 +551,30 @@ export function Indoor({
         <p className="meta">{checked.length} of {indoorTasks.length} completed</p>
 
         <div className="task-list">
-          {indoorTasks.map(item => (
-            <label className="task" key={item.name}>
-              <input
-                type="checkbox"
-                checked={checked.includes(item.name)}
-                onChange={e =>
-                  setChecked(
-                    e.target.checked
-                      ? [...checked, item.name]
-                      : checked.filter(val => val !== item.name)
-                  )
-                }
-              />
-              <span>
-                <b>{item.name}</b>
-                <small>{item.detail}</small>
-              </span>
-            </label>
-          ))}
+          {indoorTasks.map(item => {
+            const taskId = `indoor-task-${item.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+            return (
+              <label htmlFor={taskId} className="task" key={item.name}>
+                <input
+                  id={taskId}
+                  type="checkbox"
+                  aria-label={item.name}
+                  checked={checked.includes(item.name)}
+                  onChange={e =>
+                    setChecked(
+                      e.target.checked
+                        ? [...checked, item.name]
+                        : checked.filter(val => val !== item.name)
+                    )
+                  }
+                />
+                <span>
+                  <b>{item.name}</b>
+                  <small>{item.detail}</small>
+                </span>
+              </label>
+            );
+          })}
         </div>
       </section>
 
@@ -644,9 +660,10 @@ export function Indoor({
           Clogged HEPA or pre-filters drastically reduce clean air output and strain the purifier fan motor.
         </p>
         <div className="field">
-          <label>
+          <label htmlFor="filter-check-date">
             Next scheduled filter check
             <input
+              id="filter-check-date"
               type="date"
               aria-label="Next scheduled filter check"
               value={date[0] ?? ''}
@@ -854,22 +871,27 @@ export function Community({ demo }: { demo: boolean }) {
 
       <h3 style={{ marginTop: 20 }}>Your Household Clean Air Commitments</h3>
       <div className="task-list">
-        {challenges.map(challenge => (
-          <label className="task" key={challenge}>
-            <input
-              type="checkbox"
-              checked={done.includes(challenge)}
-              onChange={e =>
-                setDone(
-                  e.target.checked
-                    ? [...done, challenge]
-                    : done.filter(val => val !== challenge)
-                )
-              }
-            />
-            {challenge}
-          </label>
-        ))}
+        {challenges.map((challenge, idx) => {
+          const checkId = `community-challenge-${idx}`;
+          return (
+            <label htmlFor={checkId} className="task" key={challenge}>
+              <input
+                id={checkId}
+                type="checkbox"
+                aria-label={challenge}
+                checked={done.includes(challenge)}
+                onChange={e =>
+                  setDone(
+                    e.target.checked
+                      ? [...done, challenge]
+                      : done.filter(val => val !== challenge)
+                  )
+                }
+              />
+              {challenge}
+            </label>
+          );
+        })}
       </div>
 
       <p className="meta" style={{ marginTop: 14 }}>
@@ -1045,9 +1067,14 @@ export function Impact() {
       </p>
 
       <div className="form-grid">
-        <label>
+        <label htmlFor="impact-alternative-mode">
           Alternative
-          <select aria-label="Alternative" value={mode} onChange={e => setMode(Number(e.target.value))}>
+          <select
+            id="impact-alternative-mode"
+            aria-label="Alternative travel or energy choice"
+            value={mode}
+            onChange={e => setMode(Number(e.target.value))}
+          >
             {travelModes.slice(1).map((item, index) => (
               <option key={item.name} value={index + 1}>
                 {item.name}

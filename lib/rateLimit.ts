@@ -1,4 +1,7 @@
-// In-memory sliding-window rate limiter for server-side API endpoints
+/**
+ * In-memory sliding-window token bucket rate limiter for server-side API endpoints.
+ * Operates with O(1) amortized lookup and periodic eviction to prevent memory growth.
+ */
 
 type RateLimitRecord = {
   count: number;
@@ -19,6 +22,13 @@ if (typeof setInterval !== 'undefined') {
   }, 300000).unref?.();
 }
 
+/**
+ * Checks whether an incoming request from an identifier exceeds the allowed quota within the temporal window.
+ * @param identifier Client IP or token identifier
+ * @param limit Maximum allowed requests per window
+ * @param windowMs Time window in milliseconds
+ * @returns Rate limit status object with allowed boolean, remaining quota, and reset time in seconds
+ */
 export function checkRateLimit(
   identifier: string,
   limit: number,

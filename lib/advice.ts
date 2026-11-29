@@ -15,6 +15,11 @@ export const medicalGuidance =
   'For severe breathing difficulty, chest pain, or blue lips, call your local emergency services immediately (112 in India). ' +
   'Follow your existing care plan and take prescribed medication as directed.';
 
+/**
+ * Determines whether a query contains clinical or emergency signals that require deterministic rule guidance.
+ * @param question User input text
+ * @returns boolean True if query mentions medical diagnosis, medication, or acute breathing distress
+ */
 export function shouldUseRules(question: string) {
   return (
     /diagnos|asthma|medication|medicine|inhaler|symptom|wheez|hospital|doctor/i.test(question) ||
@@ -33,6 +38,13 @@ export type ActionItem = {
   confidence: 'Model-informed' | 'Limited';
 };
 
+/**
+ * Generates structured, deterministic, family-aware daily recommendations and actions based on environmental telemetry.
+ * @param profile Family profile and household circumstances
+ * @param environment Environmental telemetry and forecasts
+ * @param question Optional user query to tailor context
+ * @returns Object with action list and comprehensive reply text
+ */
 export function recommendations(profile: Profile, environment: Environment, question = '') {
   const aqi = environment.air.values.us_aqi;
   const category = aqiCategory(aqi).name;

@@ -311,10 +311,34 @@ export function householdSensitivity(profile: Profile): { level: 'High' | 'Moder
   return { level: 'Standard', tags: ['General population'] };
 }
 
+export const WINTER_INVERSION_MAX_WIND_KMH = 7;
+export const WINTER_INVERSION_MAX_TEMP_C = 20;
+
+export const CORSI_ROSENTHAL_CADR_CFM = 220;
+export const CFM_TO_M3H_FACTOR = 1.699;
+export const STANDARD_CEILING_HEIGHT_METERS = 2.8;
+export const CORSI_ROSENTHAL_COST_INR = 3800;
+export const CORSI_ROSENTHAL_COST_USD = 45;
+export const COMMERCIAL_EQUIVALENT_PURIFIER_USD = 220;
+
+export const DEFAULT_TRANSIT_SPEED_KMH = 25;
+export const DEFAULT_TRANSIT_VENTILATION_LPM = 7.5;
+export const ENCLOSED_CABIN_PENETRATION_FACTOR = 0.5;
+export const WALK_SPEED_KMH = 4.5;
+export const WALK_VENTILATION_LPM = 15;
+export const CYCLE_SPEED_KMH = 15;
+export const CYCLE_VENTILATION_LPM = 40;
+export const REMOTE_WORK_VENTILATION_LPM = 6;
+
+/**
+ * Assesses whether current atmospheric conditions trigger thermal inversion and smog stagnation.
+ * @param environment Current environmental telemetry snapshot
+ * @returns boolean True if cool temperature and calm winds trap particulates at surface level
+ */
 export function isWinterInversionRisk(environment: Environment): boolean {
   const wind = environment.weather.values.wind_speed_10m;
   const temp = environment.weather.values.temperature_2m;
-  return wind !== null && wind <= 7 && temp !== null && temp <= 20;
+  return wind !== null && wind <= WINTER_INVERSION_MAX_WIND_KMH && temp !== null && temp <= WINTER_INVERSION_MAX_TEMP_C;
 }
 
 // ----------------------------------------------------------------------------
@@ -327,6 +351,9 @@ function interpolateLinear(c: number, cLo: number, cHi: number, iLo: number, iHi
 
 /**
  * Computes official US EPA AQI from PM2.5 and PM10 using revised 2024 breakpoints.
+ * @param pm2_5 PM2.5 concentration in µg/m³
+ * @param pm10 PM10 concentration in µg/m³
+ * @returns Calculated US AQI integer (0-500) or null if data is missing
  */
 export function calculateUsAqi(pm2_5: number | null, pm10: number | null = null): number | null {
   if ((pm2_5 === null || !Number.isFinite(pm2_5)) && (pm10 === null || !Number.isFinite(pm10))) {
@@ -370,6 +397,9 @@ export type IndiaNaqiResult = {
 
 /**
  * Computes official Indian National Air Quality Index (NAQI by CPCB) sub-index.
+ * @param pm2_5 PM2.5 concentration in µg/m³
+ * @param pm10 PM10 concentration in µg/m³
+ * @returns IndiaNaqiResult containing index, category, hex color, and public severity statement
  */
 export function calculateIndiaNaqi(pm2_5: number | null, pm10: number | null = null): IndiaNaqiResult {
   if ((pm2_5 === null || !Number.isFinite(pm2_5)) && (pm10 === null || !Number.isFinite(pm10))) {
@@ -419,6 +449,10 @@ export function calculateIndiaNaqi(pm2_5: number | null, pm10: number | null = n
 
 /**
  * Calculates quantitative inhaled PM2.5 dose (µg) based on travel mode, speed, and minute ventilation.
+ * @param mode Transportation mode (Walk, Cycle, Public transport, Solo car, Remote work)
+ * @param distanceKm One-way trip distance in kilometers
+ * @param pm2_5 Ambient outdoor PM2.5 concentration in µg/m³
+ * @returns Calculated inhalation dose in µg, respiratory rate in L/min, and qualitative health risk
  */
 export function calculateMinuteVentilationDose(
   mode: string,
@@ -426,20 +460,20 @@ export function calculateMinuteVentilationDose(
   pm2_5: number | null
 ): { doseUg: number; ventilationRateLpm: number; relativeRisk: string } {
   const concentration = pm2_5 ?? 50; // fallback to moderate 50 µg/m3 if missing
-  let speedKmH = 25;
-  let ventilationRateLpm = 7.5; // at rest in car/transit
-  let penetrationFactor = 0.5; // filtered cabin or enclosure
+  let speedKmH = DEFAULT_TRANSIT_SPEED_KMH;
+  let ventilationRateLpm = DEFAULT_TRANSIT_VENTILATION_LPM;
+  let penetrationFactor = ENCLOSED_CABIN_PENETRATION_FACTOR;
 
   if (mode === 'Walk') {
-    speedKmH = 4.5;
-    ventilationRateLpm = 15;
+    speedKmH = WALK_SPEED_KMH;
+    ventilationRateLpm = WALK_VENTILATION_LPM;
     penetrationFactor = 1.0;
   } else if (mode === 'Cycle') {
-    speedKmH = 15;
-    ventilationRateLpm = 40;
+    speedKmH = CYCLE_SPEED_KMH;
+    ventilationRateLpm = CYCLE_VENTILATION_LPM;
     penetrationFactor = 1.0;
   } else if (mode === 'Remote work') {
-    return { doseUg: 0, ventilationRateLpm: 6, relativeRisk: 'Zero Commute Inhalation' };
+    return { doseUg: 0, ventilationRateLpm: REMOTE_WORK_VENTILATION_LPM, relativeRisk: 'Zero Commute Inhalation' };
   }
 
   const hours = distanceKm / speedKmH;
@@ -455,7 +489,9 @@ export function calculateMinuteVentilationDose(
 }
 
 /**
- * Calculates specifications and CADR delivery of a DIY Corsi-Rosenthal Box.
+ * Calculates specifications and CADR delivery of an open-science DIY Corsi-Rosenthal Box.
+ * @param roomSqM Room floor area in square meters
+ * @returns Clean Air Delivery Rate (CFM and m³/h), Air Changes per Hour (ACH), and cost comparison
  */
 export function calculateCorsiRosenthalBox(roomSqM: number): {
   cadrCfm: number;
@@ -465,16 +501,16 @@ export function calculateCorsiRosenthalBox(roomSqM: number): {
   costUsd: number;
   commercialEquivUsd: number;
 } {
-  const cadrCfm = 220;
-  const cadrM3h = Math.round(cadrCfm * 1.699);
-  const roomVolumeM3 = roomSqM * 2.8;
+  const cadrCfm = CORSI_ROSENTHAL_CADR_CFM;
+  const cadrM3h = Math.round(cadrCfm * CFM_TO_M3H_FACTOR);
+  const roomVolumeM3 = roomSqM * STANDARD_CEILING_HEIGHT_METERS;
   const ach = Math.round((cadrM3h / roomVolumeM3) * 10) / 10;
   return {
     cadrCfm,
     cadrM3h,
     ach,
-    costInr: 3800,
-    costUsd: 45,
-    commercialEquivUsd: 220,
+    costInr: CORSI_ROSENTHAL_COST_INR,
+    costUsd: CORSI_ROSENTHAL_COST_USD,
+    commercialEquivUsd: COMMERCIAL_EQUIVALENT_PURIFIER_USD,
   };
 }

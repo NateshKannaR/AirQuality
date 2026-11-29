@@ -361,5 +361,55 @@ describe('assistant', () => {
       expect(calculateIndiaNaqi(251, 0).index).toBe(401);
       expect(calculateIndiaNaqi(500, 0).index).toBe(500);
     });
+
+    it('tests US EPA AQI PM10 breakpoint interpolation across full spectrum', () => {
+      expect(calculateUsAqi(null, 54)).toBe(50);
+      expect(calculateUsAqi(null, 55)).toBe(51);
+      expect(calculateUsAqi(null, 154)).toBe(100);
+      expect(calculateUsAqi(null, 155)).toBe(101);
+      expect(calculateUsAqi(null, 254)).toBe(150);
+      expect(calculateUsAqi(null, 255)).toBe(151);
+      expect(calculateUsAqi(null, 354)).toBe(200);
+      expect(calculateUsAqi(null, 355)).toBe(201);
+      expect(calculateUsAqi(null, 424)).toBe(300);
+      expect(calculateUsAqi(null, 425)).toBe(301);
+      expect(calculateUsAqi(null, 504)).toBe(400);
+      expect(calculateUsAqi(null, 604)).toBe(500);
+    });
+
+    it('tests India CPCB NAQI PM10 breakpoint interpolation across full spectrum', () => {
+      expect(calculateIndiaNaqi(0, 50).index).toBe(50);
+      expect(calculateIndiaNaqi(0, 51).index).toBe(51);
+      expect(calculateIndiaNaqi(0, 100).index).toBe(100);
+      expect(calculateIndiaNaqi(0, 101).index).toBe(101);
+      expect(calculateIndiaNaqi(0, 250).index).toBe(200);
+      expect(calculateIndiaNaqi(0, 251).index).toBe(201);
+      expect(calculateIndiaNaqi(0, 350).index).toBe(300);
+      expect(calculateIndiaNaqi(0, 351).index).toBe(301);
+      expect(calculateIndiaNaqi(0, 430).index).toBe(400);
+      expect(calculateIndiaNaqi(0, 431).index).toBe(401);
+      expect(calculateIndiaNaqi(0, 500).index).toBe(500);
+    });
+
+    it('verifies client IP isolation under sliding-window rate limiter', () => {
+      const clientA = 'isolated-client-a-' + Date.now();
+      const clientB = 'isolated-client-b-' + Date.now();
+
+      // Exhaust client A quota
+      checkRateLimit(clientA, 1, 10000);
+      const blockedA = checkRateLimit(clientA, 1, 10000);
+      expect(blockedA.allowed).toBe(false);
+
+      // Client B should remain unconstrained
+      const allowedB = checkRateLimit(clientB, 1, 10000);
+      expect(allowedB.allowed).toBe(true);
+      expect(allowedB.remaining).toBe(0);
+    });
+
+    it('verifies emission factors and zero-tailpipe modes in mobility model', () => {
+      expect(travelSavings(10, 5, 0)).toBeCloseTo(8.5); // 10 * 5 * 0.17
+      expect(travelSavings(0, 10, 0)).toBe(0);
+      expect(travelSavings(10, 0, 0)).toBe(0);
+    });
   });
 });

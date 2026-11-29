@@ -7,8 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm test",
     "test:e2e": "playwright test"
   },
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/NateshKannaR/AirQuality.git"
