@@ -309,5 +309,57 @@ describe('assistant', () => {
       expect(cr.costUsd).toBeLessThan(60);
       expect(cr.commercialEquivUsd).toBeGreaterThan(200);
     });
+
+    it('validates HTTP 413 for conversation payloads exceeding 32KB', async () => {
+      const largeQuestion = 'a'.repeat(33000);
+      const response = await ask(
+        new NextRequest('https://airwise.test/api/assistant', {
+          method: 'POST',
+          body: largeQuestion,
+        })
+      );
+      expect(response.status).toBe(413);
+    });
+
+    it('validates HTTP 400 for malformed JSON request bodies', async () => {
+      const response = await ask(
+        new NextRequest('https://airwise.test/api/assistant', {
+          method: 'POST',
+          body: '{ invalid json',
+        })
+      );
+      expect(response.status).toBe(400);
+    });
+
+    it('tests US AQI 2024 piecewise linear interpolation boundary values', () => {
+      expect(calculateUsAqi(0.0)).toBe(0);
+      expect(calculateUsAqi(9.0)).toBe(50);
+      expect(calculateUsAqi(9.1)).toBe(51);
+      expect(calculateUsAqi(35.4)).toBe(100);
+      expect(calculateUsAqi(35.5)).toBe(101);
+      expect(calculateUsAqi(55.4)).toBe(150);
+      expect(calculateUsAqi(55.5)).toBe(151);
+      expect(calculateUsAqi(125.4)).toBe(200);
+      expect(calculateUsAqi(125.5)).toBe(201);
+      expect(calculateUsAqi(225.4)).toBe(300);
+      expect(calculateUsAqi(225.5)).toBe(301);
+      expect(calculateUsAqi(325.4)).toBe(400);
+      expect(calculateUsAqi(500.4)).toBe(500);
+    });
+
+    it('tests India CPCB NAQI piecewise linear interpolation boundary values', () => {
+      expect(calculateIndiaNaqi(0, 0).index).toBe(0);
+      expect(calculateIndiaNaqi(30, 0).index).toBe(50);
+      expect(calculateIndiaNaqi(31, 0).index).toBe(51);
+      expect(calculateIndiaNaqi(60, 0).index).toBe(100);
+      expect(calculateIndiaNaqi(61, 0).index).toBe(101);
+      expect(calculateIndiaNaqi(90, 0).index).toBe(200);
+      expect(calculateIndiaNaqi(91, 0).index).toBe(201);
+      expect(calculateIndiaNaqi(120, 0).index).toBe(300);
+      expect(calculateIndiaNaqi(121, 0).index).toBe(301);
+      expect(calculateIndiaNaqi(250, 0).index).toBe(400);
+      expect(calculateIndiaNaqi(251, 0).index).toBe(401);
+      expect(calculateIndiaNaqi(500, 0).index).toBe(500);
+    });
   });
 });

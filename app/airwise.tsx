@@ -1156,13 +1156,14 @@ function Assistant({
         </label>
         <input
           id="user-question"
+          aria-label="Ask AIRWISE AI a question"
           placeholder="Ask about outdoor play, winter smog, window opening, or commuting..."
           value={question}
           maxLength={800}
           onChange={e => setQuestion(e.target.value)}
           required
         />
-        <button className="btn primary" type="submit" disabled={busy || !question.trim()}>
+        <button className="btn primary" type="submit" disabled={busy || !question.trim()} aria-label="Send message to AI assistant">
           <Send size={16} /> Send
         </button>
       </form>
@@ -1171,6 +1172,7 @@ function Assistant({
         <label className="check" style={{ marginTop: 10 }}>
           <input
             type="checkbox"
+            aria-label="Enable Google Gemini AI for contextual conversational wording"
             checked={allowAI}
             onChange={e => setAllowAI(e.target.checked)}
           />

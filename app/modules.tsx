@@ -73,10 +73,13 @@ function NumberField({
   min?: number;
   step?: number;
 }) {
+  const inputId = 'input-' + label.toLowerCase().replace(/[^a-z0-9]/g, '-');
   return (
-    <label>
+    <label htmlFor={inputId}>
       {label}
       <input
+        id={inputId}
+        aria-label={label}
         type="number"
         min={min}
         max={max}
@@ -235,6 +238,7 @@ export function Household({
           </label>
           <input
             id="city-search"
+            aria-label="Search city name"
             placeholder="Search city (e.g., Delhi, London, Tokyo, New York)..."
             maxLength={80}
             value={city}
@@ -284,6 +288,7 @@ export function Household({
             <input
               type="time"
               required
+              aria-label="Work start time"
               value={draft.work}
               onChange={e => update('work', e.target.value)}
             />
@@ -293,6 +298,7 @@ export function Household({
             <input
               type="time"
               required
+              aria-label="School start time"
               value={draft.school}
               onChange={e => update('school', e.target.value)}
             />
@@ -300,6 +306,7 @@ export function Household({
           <label>
             Primary commute mode
             <select
+              aria-label="Primary commute mode"
               value={draft.transport}
               onChange={e => update('transport', e.target.value as Profile['transport'])}
             >
@@ -321,6 +328,7 @@ export function Household({
           <label>
             Home architecture
             <select
+              aria-label="Home architecture"
               value={draft.home}
               onChange={e => update('home', e.target.value as Profile['home'])}
             >
@@ -334,6 +342,7 @@ export function Household({
           <label>
             Ventilation setup
             <select
+              aria-label="Ventilation setup"
               value={draft.ventilation}
               onChange={e => update('ventilation', e.target.value as Profile['ventilation'])}
             >
@@ -351,6 +360,7 @@ export function Household({
           <label>
             Budget sensitivity for clean air solutions
             <select
+              aria-label="Budget sensitivity for clean air solutions"
               value={draft.budget}
               onChange={e => update('budget', e.target.value as Profile['budget'])}
             >
@@ -364,6 +374,7 @@ export function Household({
           <label>
             Preferred outdoor activity window
             <select
+              aria-label="Preferred outdoor activity window"
               value={draft.outdoorWindow}
               onChange={e => update('outdoorWindow', e.target.value as Profile['outdoorWindow'])}
             >
@@ -383,6 +394,7 @@ export function Household({
             Family lifestyle notes (e.g. evening jogs, terrace garden, balcony smoking neighbors)
             <input
               maxLength={300}
+              aria-label="Family lifestyle notes"
               value={draft.lifestyle}
               placeholder="e.g. Evening walks with toddler, daily cooking with spices, school bus commute"
               onChange={e => update('lifestyle', e.target.value)}
@@ -636,6 +648,7 @@ export function Indoor({
             Next scheduled filter check
             <input
               type="date"
+              aria-label="Next scheduled filter check"
               value={date[0] ?? ''}
               onChange={e => setDate(e.target.value ? [e.target.value] : [])}
             />
@@ -1034,7 +1047,7 @@ export function Impact() {
       <div className="form-grid">
         <label>
           Alternative
-          <select value={mode} onChange={e => setMode(Number(e.target.value))}>
+          <select aria-label="Alternative" value={mode} onChange={e => setMode(Number(e.target.value))}>
             {travelModes.slice(1).map((item, index) => (
               <option key={item.name} value={index + 1}>
                 {item.name}

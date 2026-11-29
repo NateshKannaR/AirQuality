@@ -7,7 +7,7 @@
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4.3.5-06B6D4?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
 [![Google Gemini](https://img.shields.io/badge/Google%20Gemini-2.5%20Flash-4285F4?style=for-the-badge&logo=google)](https://ai.google.dev)
 [![Open-Meteo CAMS](https://img.shields.io/badge/Open--Meteo-Copernicus%20CAMS-FF6B35?style=for-the-badge)](https://open-meteo.com)
-[![Tests Passed](https://img.shields.io/badge/Tests-43%2F43%20Unit%20%7C%2012%2F12%20E2E-158456?style=for-the-badge)](https://vitest.dev)
+[![Tests Passed](https://img.shields.io/badge/Tests-47%2F47%20Unit%20%7C%2012%2F12%20E2E-158456?style=for-the-badge)](https://vitest.dev)
 [![Accessibility](https://img.shields.io/badge/WCAG-2.1%20AA%20Compliant-7C3AED?style=for-the-badge)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 
 > **AIRWISE AI** is a production-ready, scientifically responsible GenAI environmental health assistant engineered for **Hack2Skill Challenge 6: Urban Air Quality Assistant ("Breathe Smarter / Winter Smog")**. It empowers households with vulnerable members (children, asthmatic seniors, pregnant mothers) to navigate seasonal smog spikes through context-aware routines, dual-standard AQI tracking, AHAM CADR room purification sizing, and low-emission commute planning.
@@ -330,7 +330,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 # Run ESLint static code analysis (0 errors, 0 warnings)
 npm run lint
 
-# Run Vitest unit & integration test suite (43/43 passing)
+# Run Vitest unit & integration test suite (47/47 passing)
 npm test
 
 # Compile production build with Next.js Turbopack
@@ -407,7 +407,7 @@ AirQuality/
 ├── public/
 │   └── green-city.webp          # Hero graphic asset
 ├── tests/
-│   └── airwise.test.ts          # Vitest unit & integration test suite (43 tests)
+│   └── airwise.test.ts          # Vitest unit & integration test suite (47 tests)
 ├── .env.example                 # Environment variables reference template
 ├── eslint.config.mjs            # ESLint 9 configuration
 ├── next.config.ts               # Next.js configuration with security HTTP headers
