@@ -45,6 +45,7 @@ import {
 } from 'recharts';
 import {
   aqiCategory,
+  calculateIndiaNaqi,
   defaultProfile,
   demoEnvironment,
   emptyEnvironment,
@@ -670,6 +671,7 @@ function Dashboard({
   const { air, weather, series, timezone } = environment;
   const index = air.values.us_aqi;
   const category = aqiCategory(index);
+  const indiaNaqi = calculateIndiaNaqi(air.values.pm2_5, air.values.pm10);
   const [forecast, setForecast] = useState(false);
   const divider = environment.referenceTime;
   const chartPoints = series.filter(point =>
@@ -808,6 +810,20 @@ function Dashboard({
                 ? 'Observation valid: ' + timeLabel(air.time, timezone, true)
                 : 'Timestamp unavailable'}
             </span>
+
+            {indiaNaqi.index !== null && (
+              <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Indian National AQI (CPCB NAQI)</span>
+                  <b style={{ color: indiaNaqi.color, fontSize: '0.92rem' }}>
+                    {indiaNaqi.index} · {indiaNaqi.category}
+                  </b>
+                </div>
+                <span className="badge" style={{ fontSize: '0.74rem', borderColor: indiaNaqi.color, color: indiaNaqi.color }}>
+                  CPCB Standard
+                </span>
+              </div>
+            )}
           </div>
         </section>
 

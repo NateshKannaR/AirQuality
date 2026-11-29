@@ -6,6 +6,10 @@ import { POST as ask } from '../app/api/assistant/route';
 import { recommendations, shouldUseRules } from '../lib/advice';
 import {
   aqiCategory,
+  calculateCorsiRosenthalBox,
+  calculateIndiaNaqi,
+  calculateMinuteVentilationDose,
+  calculateUsAqi,
   defaultProfile,
   demoEnvironment,
   emptyEnvironment,
@@ -259,5 +263,51 @@ describe('assistant', () => {
     );
     expect(await generateGuidance('context')).toBe('Scoped guidance.');
     expect(await generateGuidance('context')).toBeNull();
+  });
+
+  describe('dual standard AQI and environmental physics calculations', () => {
+    it('calculates revised US EPA 2024 AQI piecewise linear values', () => {
+      expect(calculateUsAqi(null, null)).toBeNull();
+      expect(calculateUsAqi(8.0)).toBeLessThanOrEqual(50);
+      expect(calculateUsAqi(25.0)).toBeGreaterThan(50);
+      expect(calculateUsAqi(25.0)).toBeLessThanOrEqual(100);
+      expect(calculateUsAqi(78.0)).toBeGreaterThan(150);
+      expect(calculateUsAqi(78.0)).toBeLessThanOrEqual(200);
+    });
+
+    it('calculates Indian CPCB National AQI (NAQI) sub-indices', () => {
+      expect(calculateIndiaNaqi(null, null).index).toBeNull();
+      const good = calculateIndiaNaqi(20, 40);
+      expect(good.category).toBe('Good');
+      expect(good.index).toBeLessThanOrEqual(50);
+
+      const satisfactory = calculateIndiaNaqi(45, 80);
+      expect(satisfactory.category).toBe('Satisfactory');
+
+      const moderate = calculateIndiaNaqi(78, 140);
+      expect(moderate.category).toBe('Moderately Polluted');
+
+      const severe = calculateIndiaNaqi(300, 480);
+      expect(severe.category).toBe('Severe');
+      expect(severe.index).toBeGreaterThan(400);
+    });
+
+    it('calculates minute ventilation and inhaled PM2.5 particulate lung dose', () => {
+      const cycleDose = calculateMinuteVentilationDose('Cycle', 10, 80);
+      const transitDose = calculateMinuteVentilationDose('Public transport', 10, 80);
+      const remoteDose = calculateMinuteVentilationDose('Remote work', 10, 80);
+
+      expect(cycleDose.doseUg).toBeGreaterThan(transitDose.doseUg * 5);
+      expect(cycleDose.ventilationRateLpm).toBe(40);
+      expect(remoteDose.doseUg).toBe(0);
+    });
+
+    it('calculates Corsi-Rosenthal Box DIY Clean Air metrics and cost efficiency', () => {
+      const cr = calculateCorsiRosenthalBox(25);
+      expect(cr.cadrCfm).toBe(220);
+      expect(cr.ach).toBeGreaterThan(4);
+      expect(cr.costUsd).toBeLessThan(60);
+      expect(cr.commercialEquivUsd).toBeGreaterThan(200);
+    });
   });
 });

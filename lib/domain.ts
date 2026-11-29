@@ -316,3 +316,165 @@ export function isWinterInversionRisk(environment: Environment): boolean {
   const temp = environment.weather.values.temperature_2m;
   return wind !== null && wind <= 7 && temp !== null && temp <= 20;
 }
+
+// ----------------------------------------------------------------------------
+// MATHEMATICAL ACCURACY ENGINES (US EPA AQI & INDIAN CPCB NAQI)
+// ----------------------------------------------------------------------------
+
+function interpolateLinear(c: number, cLo: number, cHi: number, iLo: number, iHi: number): number {
+  return Math.round(((iHi - iLo) / (cHi - cLo)) * (c - cLo) + iLo);
+}
+
+/**
+ * Computes official US EPA AQI from PM2.5 and PM10 using revised 2024 breakpoints.
+ */
+export function calculateUsAqi(pm2_5: number | null, pm10: number | null = null): number | null {
+  if ((pm2_5 === null || !Number.isFinite(pm2_5)) && (pm10 === null || !Number.isFinite(pm10))) {
+    return null;
+  }
+
+  let pm25Aqi: number | null = null;
+  if (pm2_5 !== null && Number.isFinite(pm2_5) && pm2_5 >= 0) {
+    const c = Math.floor(pm2_5 * 10) / 10;
+    if (c <= 9.0) pm25Aqi = interpolateLinear(c, 0.0, 9.0, 0, 50);
+    else if (c <= 35.4) pm25Aqi = interpolateLinear(c, 9.1, 35.4, 51, 100);
+    else if (c <= 55.4) pm25Aqi = interpolateLinear(c, 35.5, 55.4, 101, 150);
+    else if (c <= 125.4) pm25Aqi = interpolateLinear(c, 55.5, 125.4, 151, 200);
+    else if (c <= 225.4) pm25Aqi = interpolateLinear(c, 125.5, 225.4, 201, 300);
+    else if (c <= 325.4) pm25Aqi = interpolateLinear(c, 225.5, 325.4, 301, 400);
+    else pm25Aqi = interpolateLinear(Math.min(c, 500.4), 325.5, 500.4, 401, 500);
+  }
+
+  let pm10Aqi: number | null = null;
+  if (pm10 !== null && Number.isFinite(pm10) && pm10 >= 0) {
+    const c = Math.floor(pm10);
+    if (c <= 54) pm10Aqi = interpolateLinear(c, 0, 54, 0, 50);
+    else if (c <= 154) pm10Aqi = interpolateLinear(c, 55, 154, 51, 100);
+    else if (c <= 254) pm10Aqi = interpolateLinear(c, 155, 254, 101, 150);
+    else if (c <= 354) pm10Aqi = interpolateLinear(c, 255, 354, 151, 200);
+    else if (c <= 424) pm10Aqi = interpolateLinear(c, 355, 424, 201, 300);
+    else if (c <= 504) pm10Aqi = interpolateLinear(c, 425, 504, 301, 400);
+    else pm10Aqi = interpolateLinear(Math.min(c, 604), 505, 604, 401, 500);
+  }
+
+  if (pm25Aqi !== null && pm10Aqi !== null) return Math.max(pm25Aqi, pm10Aqi);
+  return pm25Aqi ?? pm10Aqi;
+}
+
+export type IndiaNaqiResult = {
+  index: number | null;
+  category: 'Good' | 'Satisfactory' | 'Moderately Polluted' | 'Poor' | 'Very Poor' | 'Severe' | 'Unavailable';
+  color: string;
+  severity: string;
+};
+
+/**
+ * Computes official Indian National Air Quality Index (NAQI by CPCB) sub-index.
+ */
+export function calculateIndiaNaqi(pm2_5: number | null, pm10: number | null = null): IndiaNaqiResult {
+  if ((pm2_5 === null || !Number.isFinite(pm2_5)) && (pm10 === null || !Number.isFinite(pm10))) {
+    return { index: null, category: 'Unavailable', color: '#64748b', severity: 'Unknown' };
+  }
+
+  let sub25: number | null = null;
+  if (pm2_5 !== null && Number.isFinite(pm2_5) && pm2_5 >= 0) {
+    const c = pm2_5;
+    if (c <= 30) sub25 = interpolateLinear(c, 0, 30, 0, 50);
+    else if (c <= 60) sub25 = interpolateLinear(c, 31, 60, 51, 100);
+    else if (c <= 90) sub25 = interpolateLinear(c, 61, 90, 101, 200);
+    else if (c <= 120) sub25 = interpolateLinear(c, 91, 120, 201, 300);
+    else if (c <= 250) sub25 = interpolateLinear(c, 121, 250, 301, 400);
+    else sub25 = interpolateLinear(Math.min(c, 500), 251, 500, 401, 500);
+  }
+
+  let sub10: number | null = null;
+  if (pm10 !== null && Number.isFinite(pm10) && pm10 >= 0) {
+    const c = pm10;
+    if (c <= 50) sub10 = interpolateLinear(c, 0, 50, 0, 50);
+    else if (c <= 100) sub10 = interpolateLinear(c, 51, 100, 51, 100);
+    else if (c <= 250) sub10 = interpolateLinear(c, 101, 250, 101, 200);
+    else if (c <= 350) sub10 = interpolateLinear(c, 251, 350, 201, 300);
+    else if (c <= 430) sub10 = interpolateLinear(c, 351, 430, 301, 400);
+    else sub10 = interpolateLinear(Math.min(c, 500), 431, 500, 401, 500);
+  }
+
+  const index = Math.max(sub25 ?? 0, sub10 ?? 0);
+  if (index <= 50) {
+    return { index, category: 'Good', color: '#158456', severity: 'Minimal impact' };
+  }
+  if (index <= 100) {
+    return { index, category: 'Satisfactory', color: '#22c55e', severity: 'Minor breathing discomfort to sensitive people' };
+  }
+  if (index <= 200) {
+    return { index, category: 'Moderately Polluted', color: '#eab308', severity: 'Breathing discomfort to people with asthma and heart disease' };
+  }
+  if (index <= 300) {
+    return { index, category: 'Poor', color: '#f97316', severity: 'Breathing discomfort to most people on prolonged exposure' };
+  }
+  if (index <= 400) {
+    return { index, category: 'Very Poor', color: '#ef4444', severity: 'Respiratory illness to the people on prolonged exposure' };
+  }
+  return { index, category: 'Severe', color: '#7f1d1d', severity: 'Affects healthy people and seriously impacts those with existing diseases' };
+}
+
+/**
+ * Calculates quantitative inhaled PM2.5 dose (µg) based on travel mode, speed, and minute ventilation.
+ */
+export function calculateMinuteVentilationDose(
+  mode: string,
+  distanceKm: number,
+  pm2_5: number | null
+): { doseUg: number; ventilationRateLpm: number; relativeRisk: string } {
+  const concentration = pm2_5 ?? 50; // fallback to moderate 50 µg/m3 if missing
+  let speedKmH = 25;
+  let ventilationRateLpm = 7.5; // at rest in car/transit
+  let penetrationFactor = 0.5; // filtered cabin or enclosure
+
+  if (mode === 'Walk') {
+    speedKmH = 4.5;
+    ventilationRateLpm = 15;
+    penetrationFactor = 1.0;
+  } else if (mode === 'Cycle') {
+    speedKmH = 15;
+    ventilationRateLpm = 40;
+    penetrationFactor = 1.0;
+  } else if (mode === 'Remote work') {
+    return { doseUg: 0, ventilationRateLpm: 6, relativeRisk: 'Zero Commute Inhalation' };
+  }
+
+  const hours = distanceKm / speedKmH;
+  const ventilationM3PerHr = (ventilationRateLpm * 60) / 1000;
+  const doseUg = Math.round(hours * ventilationM3PerHr * concentration * penetrationFactor * 10) / 10;
+
+  let relativeRisk = 'Low Exposure';
+  if (doseUg > 100) relativeRisk = 'Critical Inhalation Hazard';
+  else if (doseUg > 50) relativeRisk = 'Elevated Lung Deposition';
+  else if (doseUg > 20) relativeRisk = 'Moderate Inhalation';
+
+  return { doseUg, ventilationRateLpm, relativeRisk };
+}
+
+/**
+ * Calculates specifications and CADR delivery of a DIY Corsi-Rosenthal Box.
+ */
+export function calculateCorsiRosenthalBox(roomSqM: number): {
+  cadrCfm: number;
+  cadrM3h: number;
+  ach: number;
+  costInr: number;
+  costUsd: number;
+  commercialEquivUsd: number;
+} {
+  const cadrCfm = 220;
+  const cadrM3h = Math.round(cadrCfm * 1.699);
+  const roomVolumeM3 = roomSqM * 2.8;
+  const ach = Math.round((cadrM3h / roomVolumeM3) * 10) / 10;
+  return {
+    cadrCfm,
+    cadrM3h,
+    ach,
+    costInr: 3800,
+    costUsd: 45,
+    commercialEquivUsd: 220,
+  };
+}

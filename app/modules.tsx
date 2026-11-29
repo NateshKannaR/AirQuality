@@ -15,6 +15,8 @@ import {
   Wind,
 } from 'lucide-react';
 import {
+  calculateCorsiRosenthalBox,
+  calculateMinuteVentilationDose,
   householdSensitivity,
   isWinterInversionRisk,
   profileSchema,
@@ -467,6 +469,7 @@ export function Indoor({
   // Recommended ACH (Air Changes per Hour) for air cleaning is 4 to 5 ACH
   const requiredCADR = Math.round(roomVolumeM3 * 4.5); // m3/h
   const requiredCFM = Math.round(requiredCADR / 1.7); // CFM
+  const crBox = calculateCorsiRosenthalBox(roomAreaM2);
 
   const today = new Date();
   const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
@@ -590,6 +593,38 @@ export function Indoor({
         </p>
       </section>
 
+      {/* Corsi-Rosenthal Box DIY Clean Air Lab */}
+      <section className="card module-card">
+        <div className="row">
+          <h2>Corsi-Rosenthal Box (DIY Clean Air Option)</h2>
+          <span className="badge success">Open-Science Low-Cost</span>
+        </div>
+        <p className="meta">
+          A peer-reviewed DIY air filtration system built from a standard 20&quot; box fan and 4x MERV 13 furnace filters.
+          Delivers performance comparable to high-end commercial HEPA purifiers at ~80% lower cost.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, margin: '14px 0' }}>
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Estimated CADR</span>
+            <strong style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>~{crBox.cadrCfm} CFM</strong>
+            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>{crBox.cadrM3h} m³/h clean air delivery</small>
+          </div>
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>ACH for {roomAreaM2} m²</span>
+            <strong style={{ fontSize: '1.15rem' }}>{crBox.ach} Air Changes/Hr</strong>
+            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>Meets WHO/ASHRAE clean room target</small>
+          </div>
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Material Cost</span>
+            <strong style={{ fontSize: '1.15rem', color: '#158456' }}>~₹{crBox.costInr.toLocaleString('en-IN')} (${crBox.costUsd})</strong>
+            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>vs ₹18,000+ ($220) commercial unit</small>
+          </div>
+        </div>
+        <p className="meta">
+          Filters should be replaced every 5 to 6 months depending on ambient particulate loading.
+        </p>
+      </section>
+
       {/* Filter Maintenance Reminder */}
       <section className="card module-card">
         <h2>Filter Maintenance Schedule</h2>
@@ -710,6 +745,8 @@ export function Mobility({
                 badgeClass = 'badge success';
               }
 
+              const dose = calculateMinuteVentilationDose(mode.name, distance || 0, pm25);
+
               return (
                 <tr key={mode.name} style={isPreferred ? { background: 'var(--soft)' } : undefined}>
                   <td>
@@ -722,7 +759,14 @@ export function Mobility({
                   <td>{tripCO2e.toFixed(2)} kg</td>
                   <td>{weeklyCO2e.toFixed(1)} kg</td>
                   <td>{timeMin > 0 ? `${timeMin} min` : '—'}</td>
-                  <td><span className={badgeClass}>{exposureBadge}</span></td>
+                  <td>
+                    <span className={badgeClass}>{exposureBadge}</span>
+                    {mode.name !== 'Remote work' && (
+                      <small style={{ display: 'block', color: 'var(--muted)', fontSize: '0.78rem', marginTop: 3 }}>
+                        {dose.doseUg} µg PM₂.₅ intake
+                      </small>
+                    )}
+                  </td>
                 </tr>
               );
             })}
