@@ -379,20 +379,24 @@ AIRWISE AI is configured for zero-config continuous deployment on **Vercel**:
 ```
 AirQuality/
 ├── app/
-│   ├── airwise.tsx              # Workspace navigation and session state
+│   ├── airwise.tsx              # Workspace navigation orchestrator and session state
 │   ├── api/
 │   │   ├── assistant/
-│   │   │   └── route.ts         # POST handler: Rate limiting, Gemini context & fallback
+│   │   │   └── route.ts         # POST handler: Rate limiting, sanitization, LRU cache, Gemini & fallback
 │   │   ├── environment/
 │   │   │   └── route.ts         # GET handler: Open-Meteo CAMS air & weather ingestion
+│   │   ├── health/
+│   │   │   └── route.ts         # GET handler: Non-sensitive service readiness probe
 │   │   └── locations/
 │   │       └── route.ts         # GET handler: Geocoding location search proxy
-│   ├── styles/                  # Base styles, feature layouts and responsive rules
+│   ├── styles/                  # Base tokens, feature layouts and responsive rules
 │   ├── globals.css              # Ordered stylesheet imports
 │   ├── icon.svg                 # Application favicon
 │   ├── layout.tsx               # Root layout, metadata & font imports
-│   ├── features/                # Independently loaded workspace views and landing page
-│   ├── components/              # Shared UI controls
+│   ├── features/                # Independently loaded workspace views, subcards, and landing page
+│   │   ├── dashboard/           # Modular AQI gauge, Recharts trend card & memoized MetricCard
+│   │   └── LocationSearch.tsx   # City lookup & GPS geolocation picker
+│   ├── components/              # Shared accessible UI primitives (ChecklistGroup, NumberField, SelectField, WorkspaceNavigation)
 │   ├── hooks/                   # Browser persistence and environmental polling
 │   └── page.tsx                 # Root entry page
 ├── docs/
@@ -407,32 +411,39 @@ AirQuality/
 │   ├── advice.ts                # Diurnal 4-phase routine generator & clinical safety rules
 │   ├── alerts.ts                # Threshold, forecast, stagnation & storm alert evaluator
 │   ├── domain/                  # Household model, AQI bands, environmental snapshots and exposure math
-│   ├── server/                  # Bounded JSON reader and API quota handling
+│   ├── server/                  # SHA-256 AI LRU cache, bounded JSON reader, sanitizer & rate quotas
 │   ├── domain.ts                # Public domain exports
 │   ├── environment.ts           # Open-Meteo & Copernicus CAMS integration & parser
 │   ├── impact.ts                # DEFRA carbon factors & EPA greenhouse gas equivalencies
 │   ├── provider.ts              # Google Gemini API integration & system prompt guardrails
 │   └── rateLimit.ts             # Bounded per-instance fixed-window rate limiter
 ├── public/
-│   └── green-city.webp          # Hero graphic asset
+│   ├── green-city.webp          # Hero graphic asset
+│   └── robots.txt               # Crawler permissions directive
 ├── tests/
-│   ├── request-boundaries.test.ts
-│   ├── environment-guidance.test.ts
-│   └── airwise.test.ts          # Vitest unit & integration test suite
+│   ├── airwise.test.ts          # Core domain, AQI & recommendation Vitest suite
+│   ├── api-routes.test.ts       # API handler, sanitization & cache unit suite
+│   ├── environment-guidance.test.ts # Missing-data & CADR boundary test suite
+│   └── request-boundaries.test.ts   # Bounded JSON, rate limit & privacy test suite
 ├── .editorconfig                # Standardized editor formatting rules
 ├── .env.example                 # Environment variables reference template
 ├── .github/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI workflow for static checks, build and browser tests
+├── ACCESSIBILITY.md             # WCAG 2.1 AA engineering & audit verification
+├── CODE_QUALITY.md              # Architecture, strict TypeScript & ESLint manifest
 ├── CONTRIBUTING.md              # Open-source contribution guidelines & quality standards
+├── EFFICIENCY.md                # Caching, code-splitting & render optimization manifest
 ├── eslint.config.mjs            # ESLint 9 configuration
 ├── LICENSE                      # MIT Open Source License
 ├── next.config.ts               # Next.js configuration with security HTTP headers & CSP
 ├── package.json                 # Project dependencies, engines & scripts
 ├── playwright.config.ts         # Playwright test configuration
 ├── postcss.config.mjs           # PostCSS configuration for Tailwind
+├── PROBLEM_ALIGNMENT.md         # Hack2Skill Challenge 6 requirements traceability matrix
 ├── README.md                    # Project documentation
 ├── SECURITY.md                  # Security policy, threat model & responsible disclosure
+├── TESTING.md                   # Multi-tier Vitest & Playwright verification documentation
 ├── tsconfig.json                # TypeScript strict configuration
 └── vitest.config.ts             # Vitest test configuration
 ```
@@ -473,11 +484,18 @@ The following items represent planned future enhancements, clearly distinct from
 
 ---
 
-## R. Hackathon Information
+## R. Hackathon Information & Engineering Manifests
 
 - **Competition**: **Hack2Skill Challenge 6 – GenAI for Environmental Health & Winter Smog**
 - **Track**: Urban Air Quality Assistant ("Breathe Smarter")
 - **Significance**: Delivers a human-centered, scientifically grounded assistant that translates complex atmospheric physics into practical, low-cost actions for vulnerable families during severe winter smog episodes.
+- **Evaluation Pillar Documentation**:
+  - [CODE_QUALITY.md](CODE_QUALITY.md) — Modular architecture, strict TypeScript & ESLint enforcement
+  - [SECURITY.md](SECURITY.md) — Server-side key isolation, Zod bounds, sanitization, SSRF/redirect guards & CSP
+  - [EFFICIENCY.md](EFFICIENCY.md) — Dynamic splitting, SHA-256 AI LRU cache, ISR caching & memoization
+  - [TESTING.md](TESTING.md) — 75 Vitest unit/route tests + 20 Playwright E2E & Axe accessibility tests
+  - [ACCESSIBILITY.md](ACCESSIBILITY.md) — WCAG 2.1 AA landmarks, focus management, twin chart tables & contrast tokens
+  - [PROBLEM_ALIGNMENT.md](PROBLEM_ALIGNMENT.md) — Challenge 6 requirements traceability & scientific honesty boundaries
 
 ---
 

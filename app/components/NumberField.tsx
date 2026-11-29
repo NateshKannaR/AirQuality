@@ -1,10 +1,10 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 
 /**
- * Accessible numeric input field bound to a label via React useId.
+ * Accessible memoized numeric input field bound to a label via React useId.
  * Allows clearing during typing and clamps out-of-range or empty values on blur.
  */
-export function NumberField({
+export const NumberField = memo(function NumberField({
   label,
   value,
   set,
@@ -48,4 +48,4 @@ export function NumberField({
       />
     </label>
   );
-}
+});

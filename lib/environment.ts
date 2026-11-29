@@ -58,7 +58,8 @@ export async function getEnvironment(location: Location, now = Date.now()): Prom
   if (air.status === 'fulfilled') {
     const { current, hourly, timezone } = air.value;
     result.timezone = timezone;
-    result.air.time = current?.time == null ? null : current.time * 1000;
+    result.air.time =
+      current?.time === null || current?.time === undefined ? null : current.time * 1000;
     for (const field of airFields) {
       result.air.values[field] = current?.[field] ?? null;
     }
@@ -75,7 +76,8 @@ export async function getEnvironment(location: Location, now = Date.now()): Prom
       result.timezone = weather.value.timezone;
     }
     const current = weather.value.current;
-    result.weather.time = current?.time == null ? null : current.time * 1000;
+    result.weather.time =
+      current?.time === null || current?.time === undefined ? null : current.time * 1000;
     for (const field of weatherFields) {
       result.weather.values[field] = current?.[field] ?? null;
     }

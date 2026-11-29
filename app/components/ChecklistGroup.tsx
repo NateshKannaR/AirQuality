@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId } from 'react';
 
 export type ChecklistItem = {
   id: string;
@@ -7,9 +7,9 @@ export type ChecklistItem = {
 };
 
 /**
- * Accessible interactive checklist group supporting simple or detailed task items.
+ * Accessible memoized interactive checklist group supporting simple or detailed task items.
  */
-export function ChecklistGroup({
+export const ChecklistGroup = memo(function ChecklistGroup({
   items,
   checked,
   onToggle,
@@ -47,4 +47,4 @@ export function ChecklistGroup({
       })}
     </div>
   );
-}
+});

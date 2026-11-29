@@ -1,5 +1,7 @@
 import { readJson } from '../../../lib/server/read-json';
-import { NextRequest, NextResponse } from 'next/server';
+import { getCachedGuidance, hashGuidanceContext, setCachedGuidance } from '../../../lib/server/ai-cache';
+import { stripControlChars } from '../../../lib/server/sanitize';
+import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defaultProfile, demoEnvironment, profileSchema, sourceLabel } from '../../../lib/domain';
 import { getEnvironment } from '../../../lib/environment';
@@ -48,17 +50,31 @@ export async function POST(request: NextRequest) {
   }
 
   const { question, profile, demo, allowAI, history } = parsed.data;
-  const household = demo ? { ...profile, location: defaultProfile.location } : profile;
+  const cleanQuestion = stripControlChars(question, 800);
+  if (!cleanQuestion) {
+    return NextResponse.json(
+      { error: 'Check your question and household profile parameters.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+  const household = demo
+    ? { ...profile, location: defaultProfile.location }
+    : {
+        ...profile,
+        location: { ...profile.location, name: stripControlChars(profile.location.name, 120) },
+        lifestyle: stripControlChars(profile.lifestyle, 300),
+      };
   const environment = demo ? demoEnvironment() : await getEnvironment(household.location);
 
-  const fallback = recommendations(household, environment, question).reply;
+  const fallback = recommendations(household, environment, cleanQuestion).reply;
 
-  const canUseAI = !demo && allowAI && !shouldUseRules(question);
+  const canUseAI = !demo && allowAI && !shouldUseRules(cleanQuestion);
   let generated: string | null = null;
+  let cacheHit = false;
 
   if (canUseAI) {
     const aiContext = JSON.stringify({
-      question,
+      question: cleanQuestion,
       householdProfile: {
         location: household.location.name,
         size: household.size,
@@ -85,11 +101,21 @@ export async function POST(request: NextRequest) {
         windSpeedKmH: environment.weather.values.wind_speed_10m,
         dataSource: sourceLabel(environment),
       },
-      recentConversation: history.slice(-4),
+      recentConversation: history.slice(-4).map(entry => ({
+        role: entry.role,
+        text: stripControlChars(entry.text, 4000),
+      })),
       baselineScientificRecommendation: fallback,
     });
 
-    generated = await generateGuidance(aiContext);
+    const digest = hashGuidanceContext(aiContext);
+    generated = getCachedGuidance(digest);
+    if (generated) {
+      cacheHit = true;
+    } else {
+      generated = await generateGuidance(aiContext);
+      if (generated) setCachedGuidance(digest, generated);
+    }
   }
 
   return NextResponse.json(
@@ -97,6 +123,7 @@ export async function POST(request: NextRequest) {
       text: generated ?? fallback,
       mode: generated ? 'AI-generated' : 'Rules-based',
       source: sourceLabel(environment),
+      cached: cacheHit,
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
