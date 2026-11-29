@@ -17,13 +17,20 @@ const resultSchema = z.object({
     .optional(),
 });
 
+/**
+ * Handles GET requests to /api/locations.
+ * Proxies Open-Meteo geocoding lookup with strict query validation and redirect protection.
+ */
 export async function GET(request: NextRequest) {
   const limited = enforceRequestLimit(request, 'locations');
   if (limited) return limited;
 
   const query = z.string().trim().min(2).max(80).safeParse(request.nextUrl.searchParams.get('q'));
   if (!query.success) {
-    return NextResponse.json({ error: 'Enter 2 to 80 characters.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Enter 2 to 80 characters.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 
   try {
@@ -33,6 +40,7 @@ export async function GET(request: NextRequest) {
       language: 'en',
     });
     const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params, {
+      redirect: 'error',
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) throw new Error('Location lookup unavailable');
@@ -51,7 +59,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: 'Location search is unavailable. Try again or use your device location.' },
-      { status: 502 }
+      { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 }

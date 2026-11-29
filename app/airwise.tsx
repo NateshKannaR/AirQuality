@@ -130,7 +130,9 @@ export default function Airwise() {
     setDark(!dark);
     try {
       localStorage.setItem('airwise-theme', !dark ? 'dark' : 'light');
-    } catch {}
+    } catch {
+      // Storage may be restricted in private browsing.
+    }
   }
 
   function navigate(destination: Tab | null) {
@@ -182,7 +184,7 @@ export default function Airwise() {
             ref={menuClose}
             onClick={closeMenu}
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -208,7 +210,7 @@ export default function Airwise() {
             onClick={toggleTheme}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {dark ? <Sun size={17} /> : <Moon size={17} />}
+            {dark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
           </button>
         </div>
       </aside>
@@ -234,7 +236,7 @@ export default function Airwise() {
               ref={menuToggle}
               onClick={() => setMenu(true)}
             >
-              <Menu size={18} />
+              <Menu size={18} aria-hidden="true" />
             </button>
             <span className="breadcrumb">Workspace <ChevronRight size={14} aria-hidden="true" /> <b>{selectedTab.label}</b></span>
           </div>
@@ -262,7 +264,7 @@ export default function Airwise() {
 
           {!demo && currentEnvironment.mode === 'unavailable' && !loading && tab === 'overview' && (
             <p className="banner warning">
-              <CloudFog size={18} /> Environmental data is unavailable. Retry or explore the demo.
+              <CloudFog size={18} aria-hidden="true" /> Environmental data is unavailable. Retry or explore the demo.
             </p>
           )}
 

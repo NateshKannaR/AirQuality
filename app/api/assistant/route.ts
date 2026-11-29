@@ -23,18 +23,27 @@ const requestSchema = z.object({
     .default([]),
 });
 
+/**
+ * Handles POST requests to /api/assistant.
+ * Enforces rate limits, bounded 32KB JSON reading, Zod validation, clinical rule fallback, and server-side AI gating.
+ */
 export async function POST(request: NextRequest) {
   const limited = enforceRequestLimit(request, 'assistant');
   if (limited) return limited;
 
   const body = await readJson(request, 32_000);
-  if (!body.ok) return NextResponse.json({ error: body.error }, { status: body.status });
+  if (!body.ok) {
+    return NextResponse.json(
+      { error: body.error },
+      { status: body.status, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
 
   const parsed = requestSchema.safeParse(body.value);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Check your question and household profile parameters.', details: parsed.error.format() },
-      { status: 400 }
+      { error: 'Check your question and household profile parameters.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -83,9 +92,12 @@ export async function POST(request: NextRequest) {
     generated = await generateGuidance(aiContext);
   }
 
-  return NextResponse.json({
-    text: generated ?? fallback,
-    mode: generated ? 'AI-generated' : 'Rules-based',
-    source: sourceLabel(environment),
-  });
+  return NextResponse.json(
+    {
+      text: generated ?? fallback,
+      mode: generated ? 'AI-generated' : 'Rules-based',
+      source: sourceLabel(environment),
+    },
+    { headers: { 'Cache-Control': 'no-store' } }
+  );
 }

@@ -401,9 +401,11 @@ AirQuality/
 │       └── landing.jpg          # Genuine landing page screenshot
 ├── e2e/
 │   ├── accessibility.spec.ts    # axe WCAG A/AA scans and keyboard navigation
+│   ├── navigation.ts            # Shared Playwright navigation helpers
 │   └── workspace.spec.ts        # Playwright E2E browser test suite
 ├── lib/
 │   ├── advice.ts                # Diurnal 4-phase routine generator & clinical safety rules
+│   ├── alerts.ts                # Threshold, forecast, stagnation & storm alert evaluator
 │   ├── domain/                  # Household model, AQI bands, environmental snapshots and exposure math
 │   ├── server/                  # Bounded JSON reader and API quota handling
 │   ├── domain.ts                # Public domain exports

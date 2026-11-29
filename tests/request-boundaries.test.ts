@@ -50,6 +50,33 @@ describe('assistant privacy', () => {
       'air-quality-api.open-meteo.com', 'api.open-meteo.com',
     ]);
   });
+
+  it('rejects non-https AI_BASE_URL and malformed model identifiers without outbound fetch', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+
+    vi.stubEnv('AI_PROVIDER', 'openai');
+    vi.stubEnv('AI_API_KEY', 'test-key');
+    vi.stubEnv('AI_BASE_URL', 'http://127.0.0.1:8080/v1');
+    expect(await generateGuidance('sample')).toBeNull();
+
+    vi.stubEnv('AI_PROVIDER', 'gemini');
+    vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    vi.stubEnv('GEMINI_MODEL', '../secret');
+    expect(await generateGuidance('sample')).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('omits internal schema details and sets no-store on invalid assistant requests', async () => {
+    const response = await POST(new NextRequest('https://test.invalid/api/assistant', {
+      method: 'POST',
+      body: JSON.stringify({ question: '', profile: defaultProfile, demo: true }),
+    }));
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const json = await response.json();
+    expect(json).toEqual({ error: 'Check your question and household profile parameters.' });
+  });
 });
 
 describe('bounded requests', () => {

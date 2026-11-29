@@ -1,3 +1,4 @@
+/** WHO 2021 Global Air Quality Guideline threshold reference limits. */
 export const whoGuidelines: Record<string, { limit: number; unit: string; period: string }> = {
   pm2_5: { limit: 15, unit: 'µg/m³', period: '24-hour mean' },
   pm10: { limit: 45, unit: 'µg/m³', period: '24-hour mean' },
@@ -6,7 +7,20 @@ export const whoGuidelines: Record<string, { limit: number; unit: string; period
   carbon_monoxide: { limit: 4000, unit: 'µg/m³', period: '24-hour mean' },
 };
 
-export function aqiCategory(value: number | null) {
+export type AqiCategoryResult = {
+  name: string;
+  color: string;
+  severity: string;
+  summary: string;
+  healthAdvice: string;
+};
+
+/**
+ * Maps a numeric US EPA AQI reading to its corresponding health category, display color, and guidance.
+ * @param value Numeric US AQI value or null when unavailable
+ * @returns Category metadata and household guidance
+ */
+export function aqiCategory(value: number | null): AqiCategoryResult {
   if (value === null || !Number.isFinite(value) || value < 0) {
     return {
       name: 'Unavailable',
@@ -105,12 +119,17 @@ function subIndex(concentration: number | null, bands: Band[], precision: 1 | 10
   return Math.round(indexLow + (value - low) * (indexHigh - indexLow) / (high - low));
 }
 
-function maximumAvailable(first: number | null, second: number | null) {
+function maximumAvailable(first: number | null, second: number | null): number | null {
   if (first === null) return second;
   return second === null ? first : Math.max(first, second);
 }
 
-/** Inputs are 24-hour mean concentrations in µg/m³. */
+/**
+ * Computes the US EPA Air Quality Index from 24-hour mean PM2.5 and PM10 concentrations in µg/m³.
+ * @param pm2_5 Fine particulate concentration (µg/m³) or null
+ * @param pm10 Coarse particulate concentration (µg/m³) or null
+ * @returns Computed US AQI capped at 500, or null if both inputs are unavailable
+ */
 export function calculateUsAqi(pm2_5: number | null, pm10: number | null = null): number | null {
   return maximumAvailable(subIndex(pm2_5, usFine, 10), subIndex(pm10, usCoarse, 1));
 }
@@ -122,6 +141,12 @@ export type IndiaNaqiResult = {
   severity: string;
 };
 
+/**
+ * Computes an illustrative particulate sub-index under India's CPCB National AQI breakpoints.
+ * @param pm2_5 Fine particulate concentration (µg/m³) or null
+ * @param pm10 Coarse particulate concentration (µg/m³) or null
+ * @returns Sub-index score, category, display color, and severity note
+ */
 export function calculateIndiaNaqi(pm2_5: number | null, pm10: number | null): IndiaNaqiResult {
   const index = maximumAvailable(subIndex(pm2_5, indiaFine, 1), subIndex(pm10, indiaCoarse, 1));
   if (index === null) return { index, category: 'Unavailable', color: '#64748b', severity: 'Unknown' };

@@ -9,6 +9,10 @@ const querySchema = locationSchema.extend({
   lon: z.string().trim().min(1).pipe(z.coerce.number<string>().min(-180).max(180)),
 });
 
+/**
+ * Handles GET requests to /api/environment.
+ * Validates latitude, longitude, and location label, then retrieves live Open-Meteo/CAMS snapshots.
+ */
 export async function GET(request: NextRequest) {
   const limited = enforceRequestLimit(request, 'environment');
   if (limited) return limited;
@@ -17,7 +21,7 @@ export async function GET(request: NextRequest) {
   if (!query.success) {
     return NextResponse.json(
       { error: 'Provide valid coordinates and a location name.' },
-      { status: 400 }
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -31,7 +35,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: 'Environmental data provider is temporarily unreachable.' },
-      { status: 502 }
+      { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 }

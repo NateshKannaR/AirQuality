@@ -13,6 +13,7 @@ const upstreamSchema = z.object({
 async function load(base: string, params: Record<string, string>) {
   const url = base + '?' + new URLSearchParams(params).toString();
   const response = await fetch(url, {
+    redirect: 'error',
     signal: AbortSignal.timeout(7500),
     next: { revalidate: 300 },
   });

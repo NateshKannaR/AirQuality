@@ -11,6 +11,7 @@ import {
   Sparkles,
   Thermometer,
   Wind,
+  type LucideIcon,
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
@@ -213,7 +214,7 @@ export default function Dashboard({
 function MetricCard({ label, value, icon: Icon, unit, guideline }: {
   label: string;
   value: number | null;
-  icon: typeof Wind;
+  icon: LucideIcon;
   unit: string;
   guideline?: (typeof whoGuidelines)[string];
 }) {

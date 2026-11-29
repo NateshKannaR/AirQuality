@@ -1,7 +1,12 @@
-import { ventilationAdvice } from '../../lib/advice';
 import { useState } from 'react';
 import { Wind } from 'lucide-react';
-import { type Environment, calculateCorsiRosenthalBox, type Profile } from '../../lib/domain';
+import { ventilationAdvice } from '../../lib/advice';
+import {
+  calculateCorsiRosenthalBox,
+  calculateRoomCadr,
+  type Environment,
+  type Profile,
+} from '../../lib/domain';
 import { NumberField } from '../components/NumberField';
 import { useStored, strings } from '../hooks/useStored';
 
@@ -44,14 +49,11 @@ export default function Indoor({
   const [checked, setChecked] = useStored('airwise-indoor-' + demo, [] as string[], strings);
   const [date, setDate] = useStored('airwise-filter-' + demo, [] as string[], strings);
 
-  // DIY CADR Calculator State
   const [roomAreaM2, setRoomAreaM2] = useState(20);
   const [ceilingHeightM, setCeilingHeightM] = useState(2.8);
-  const roomVolumeM3 = roomAreaM2 * ceilingHeightM;
-  // Recommended ACH (Air Changes per Hour) for air cleaning is 4 to 5 ACH
-  const requiredCADR = Math.round(roomVolumeM3 * 4.5); // m3/h
-  const requiredCFM = Math.round(requiredCADR / 1.7); // CFM
-  const crBox = calculateCorsiRosenthalBox(roomAreaM2);
+  const safeArea = Number.isFinite(roomAreaM2) && roomAreaM2 > 0 ? roomAreaM2 : 0;
+  const cadr = calculateRoomCadr(safeArea, ceilingHeightM);
+  const crBox = calculateCorsiRosenthalBox(safeArea, ceilingHeightM);
 
   const today = new Date();
   const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
@@ -141,11 +143,11 @@ export default function Indoor({
         </div>
 
         <div className="impact-total">
-          <Wind size={28} />
+          <Wind size={28} aria-hidden="true" />
           <div>
-            <strong>{requiredCADR} m³/h</strong> ({requiredCFM} CFM)
-            <div style={{ fontSize: '0.88rem', color: 'var(--muted)', marginTop: 2 }}>
-              Recommended minimum CADR for {roomAreaM2} m² room ({Math.round(roomVolumeM3)} m³ volume at 4.5 Air Changes/Hour)
+            <strong>{cadr.cadrM3h} m³/h</strong> ({cadr.cadrCfm} CFM)
+            <div className="subnote">
+              Recommended minimum CADR for {safeArea} m² room ({Math.round(cadr.volumeM3)} m³ volume at 4.5 Air Changes/Hour)
             </div>
           </div>
         </div>
@@ -164,21 +166,21 @@ export default function Indoor({
           A peer-reviewed DIY air filtration system built from a standard 20&quot; box fan and 4x MERV 13 furnace filters.
           Delivers performance comparable to high-end commercial HEPA purifiers at ~80% lower cost.
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, margin: '14px 0' }}>
-          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Estimated CADR</span>
-            <strong style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>~{crBox.cadrCfm} CFM</strong>
-            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>{crBox.cadrM3h} m³/h clean air delivery</small>
+        <div className="stat-grid">
+          <div className="stat-tile">
+            <span className="stat-label">Estimated CADR</span>
+            <strong className="stat-value accent">~{crBox.cadrCfm} CFM</strong>
+            <small className="stat-hint">{crBox.cadrM3h} m³/h clean air delivery</small>
           </div>
-          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>ACH for {roomAreaM2} m²</span>
-            <strong style={{ fontSize: '1.15rem' }}>{crBox.ach} Air Changes/Hr</strong>
-            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>Meets WHO/ASHRAE clean room target</small>
+          <div className="stat-tile">
+            <span className="stat-label">ACH for {safeArea} m²</span>
+            <strong className="stat-value">{crBox.ach} Air Changes/Hr</strong>
+            <small className="stat-hint">Meets WHO/ASHRAE clean room target</small>
           </div>
-          <div style={{ padding: 12, borderRadius: 10, background: 'var(--soft)', border: '1px solid var(--line)' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Material Cost</span>
-            <strong style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>~₹{crBox.costInr.toLocaleString('en-IN')} (${crBox.costUsd})</strong>
-            <small style={{ display: 'block', color: 'var(--muted)', marginTop: 2 }}>vs ₹18,000+ ($220) commercial unit</small>
+          <div className="stat-tile">
+            <span className="stat-label">Material Cost</span>
+            <strong className="stat-value accent">~₹{crBox.costInr.toLocaleString('en-IN')} (${crBox.costUsd})</strong>
+            <small className="stat-hint">vs ₹18,000+ ($220) commercial unit</small>
           </div>
         </div>
         <p className="meta">
@@ -207,8 +209,8 @@ export default function Indoor({
         {date[0] && (
           <p role="status" className={`banner ${date[0] <= localDate ? 'danger' : 'info'}`}>
             {date[0] <= localDate
-              ? `🚨 Filter check is DUE! Inspect the pre-filter mesh for lint and check HEPA filter color.`
-              : `✅ Next filter inspection scheduled for ${date[0]}.`}
+              ? 'Filter check is DUE. Inspect the pre-filter mesh for lint and check HEPA filter condition.'
+              : `Next filter inspection scheduled for ${date[0]}.`}
           </p>
         )}
       </section>

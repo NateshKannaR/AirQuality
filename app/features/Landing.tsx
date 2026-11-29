@@ -25,6 +25,7 @@ export function Landing({
   toggleTheme: () => void;
   dark: boolean;
 }) {
+  // Fixed epoch timestamp ensures deterministic SSR and client hydration.
   const sampleIndex = demoEnvironment(0).air.values.us_aqi;
   const sampleCategory = aqiCategory(sampleIndex);
   return (
@@ -50,11 +51,11 @@ export function Landing({
       <main id="main-content" tabIndex={-1}>
         <section className="hero wrap">
           <div className="hero-copy">
-            <p className="eyebrow"><Wind size={17} /> Air quality for families</p>
+            <p className="eyebrow"><Wind size={17} aria-hidden="true" /> Air quality for families</p>
             <h1>Breathe smarter.<br /><em>Live healthier.</em></h1>
             <p>Check your local air forecast and decide when to head out, open windows, or change your commute.</p>
             <div className="actions">
-              <button className="btn primary" onClick={() => enter(false)}><Gauge size={18} /> Open dashboard</button>
+              <button className="btn primary" onClick={() => enter(false)}><Gauge size={18} aria-hidden="true" /> Open dashboard</button>
               <button className="btn secondary" onClick={() => enter(true)}>Explore the demo</button>
             </div>
           </div>
@@ -63,7 +64,7 @@ export function Landing({
             <div className="hero-scene" role="img" aria-label="Illustration of the New Delhi skyline at sunrise" />
             <figcaption className="hero-sample">
               <div className="sample-location">
-                <span className="sample-icon"><LocateFixed size={19} /></span>
+                <span className="sample-icon"><LocateFixed size={19} aria-hidden="true" /></span>
                 <div><b>New Delhi, India</b><small>Demo conditions</small></div>
               </div>
               <div className="sample-reading">

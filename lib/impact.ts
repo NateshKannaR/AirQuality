@@ -1,4 +1,6 @@
-// Scientific greenhouse gas (CO2e) emissions modeling based on IPCC / DEFRA guidelines
+/**
+ * Illustrative greenhouse gas (CO2e) emissions modeling informed by IPCC / UK DEFRA benchmarks.
+ */
 
 export const travelModes = [
   { name: 'Solo car', factor: 0.17, speed: 24, description: 'Single-occupancy internal combustion vehicle' },
@@ -16,6 +18,22 @@ export const TREE_MONTHLY_SEQUESTRATION_KG = 1.81; // 1 urban tree absorbs ~21.7
 export const CAR_KM_EMISSION_KG = 0.17; // Average gasoline car driving emissions per km
 export const SMARTPHONE_CHARGE_EMISSION_KG = 0.0082; // Full smartphone charge carbon footprint
 
+export type EmissionEquivalencies = {
+  treeMonths: number;
+  carKmEquivalent: number;
+  phoneCharges: number;
+};
+
+export type MonthlyEmissionComparison = {
+  baseline: number;
+  saving: number;
+  alternative: number;
+  isElectricity: boolean;
+};
+
+const safeNonNegative = (value: number): number =>
+  Number.isFinite(value) && value > 0 ? value : 0;
+
 /**
  * Calculates monthly CO2e savings when replacing solo car driving with an alternative travel mode.
  * @param distance Distance per trip in km
@@ -24,7 +42,39 @@ export const SMARTPHONE_CHARGE_EMISSION_KG = 0.0082; // Full smartphone charge c
  * @returns Kilograms of CO2e avoided
  */
 export function travelSavings(distance: number, trips: number, factor: number): number {
-  return Math.max(0, distance * trips * (travelModes[0].factor - factor));
+  const safeDistance = safeNonNegative(distance);
+  const safeTrips = safeNonNegative(trips);
+  const safeFactor = safeNonNegative(factor);
+  return Math.max(0, safeDistance * safeTrips * (travelModes[0].factor - safeFactor));
+}
+
+/**
+ * Computes monthly baseline emissions, savings, and residual emissions for travel or electricity scenarios.
+ * @param mode Selected alternative travel mode name or 'electricity'
+ * @param distanceKm Distance per trip in kilometers
+ * @param trips Number of trips per month
+ * @param kwhSaved Monthly electricity reduction in kWh
+ * @returns Monthly baseline, savings, and remaining kg CO2e values
+ */
+export function monthlyEmissionComparison(
+  mode: string,
+  distanceKm: number,
+  trips: number,
+  kwhSaved: number
+): MonthlyEmissionComparison {
+  const option = travelModes.find(item => item.name === mode);
+  if (!option) {
+    const baseline = safeNonNegative(kwhSaved) * electricityFactor;
+    return { baseline, saving: baseline, alternative: 0, isElectricity: true };
+  }
+  const baseline = safeNonNegative(distanceKm) * safeNonNegative(trips) * travelModes[0].factor;
+  const saving = travelSavings(distanceKm, trips, option.factor);
+  return {
+    baseline,
+    saving,
+    alternative: Math.max(0, baseline - saving),
+    isElectricity: false,
+  };
 }
 
 /**
@@ -32,10 +82,11 @@ export function travelSavings(distance: number, trips: number, factor: number): 
  * @param kgCO2e Total kilograms of CO2e saved
  * @returns Equivalent tree-months of sequestration, car driving km avoided, and smartphone charges
  */
-export function equivalencies(kgCO2e: number) {
+export function equivalencies(kgCO2e: number): EmissionEquivalencies {
+  const safeKg = safeNonNegative(kgCO2e);
   return {
-    treeMonths: Number((kgCO2e / TREE_MONTHLY_SEQUESTRATION_KG).toFixed(1)),
-    carKmEquivalent: Number((kgCO2e / CAR_KM_EMISSION_KG).toFixed(1)),
-    phoneCharges: Math.round(kgCO2e / SMARTPHONE_CHARGE_EMISSION_KG),
+    treeMonths: Number((safeKg / TREE_MONTHLY_SEQUESTRATION_KG).toFixed(1)),
+    carKmEquivalent: Number((safeKg / CAR_KM_EMISSION_KG).toFixed(1)),
+    phoneCharges: Math.round(safeKg / SMARTPHONE_CHARGE_EMISSION_KG),
   };
 }

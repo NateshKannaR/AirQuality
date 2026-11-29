@@ -294,8 +294,9 @@ tr:last-child td {
   right: 24px;
   max-width: calc(100vw - 48px);
   z-index: 100;
-  background: var(--accent-strong);
+  background: var(--toast-bg);
   color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   padding: 12px 18px;
   border-radius: 12px;
   box-shadow: var(--shadow-lg);
@@ -367,3 +368,121 @@ tr:last-child td {
 .preset-card span {
   color: var(--muted);
 }
+
+/* Shared Tool Layout & Card Utilities */
+.section-gap {
+  margin-top: 14px;
+}
+
+.section-gap-lg {
+  margin-top: 20px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.stat-tile {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: block;
+}
+
+.stat-value {
+  font-size: 1.15rem;
+}
+
+.stat-value.accent {
+  color: var(--accent);
+}
+
+.stat-hint {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+  font-size: 0.82rem;
+}
+
+.subnote {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.note-card {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.note-card h3 {
+  color: var(--accent-strong);
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.note-card p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.active-location-box {
+  margin: 14px 0;
+  padding: 12px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+
+.copy-btn {
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.routine-header {
+  margin-bottom: 16px;
+}
+
+.routine-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.routine-action {
+  font-size: 1.2rem;
+  margin: 10px 0 8px;
+}
+
+.table-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.alert-banner-body {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.form-grid-span {
+  grid-column: 1 / -1;
+}
+

@@ -20,7 +20,7 @@ export default function RoutineView({
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 16 }}>
+      <div className="row routine-header">
         <div>
           <h2>Chronological Daily Routine &amp; Smog Protocol</h2>
           <p className="meta">
@@ -28,25 +28,25 @@ export default function RoutineView({
           </p>
         </div>
         <button className="btn secondary compact" onClick={printRoutine}>
-          <Printer size={16} /> Print / Save Routine
+          <Printer size={16} aria-hidden="true" /> Print / Save Routine
         </button>
       </div>
 
       <div className="routine">
         {result.actions.map((item, index) => (
-          <article className="card module-card" key={index}>
+          <article className="card module-card" key={`${item.phase}-${index}`}>
             <div className="row">
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
-                <Clock size={16} color="var(--accent)" />
+              <span className="routine-time">
+                <Clock size={16} color="var(--accent)" aria-hidden="true" />
                 {item.time} ({item.phase})
               </span>
               <span className={`badge ${item.priority === 'High' ? 'danger' : 'success'}`}>
                 {item.priority} Priority
               </span>
             </div>
-            <h2 style={{ fontSize: '1.2rem', margin: '10px 0 8px' }}>{item.action}</h2>
+            <h3 className="routine-action">{item.action}</h3>
             <p>{item.why}</p>
-            <p className="meta" style={{ marginTop: 10 }}>
+            <p className="meta section-gap">
               <b>Scientific Basis:</b> {item.basis} · {item.confidence}
             </p>
             <p className="meta">

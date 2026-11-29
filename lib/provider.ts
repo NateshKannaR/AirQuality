@@ -37,6 +37,22 @@ export async function generateGuidance(context: string): Promise<string | null> 
     ? process.env.GEMINI_MODEL || process.env.AI_MODEL || 'gemini-2.5-flash'
     : process.env.AI_MODEL || 'gpt-4o-mini';
 
+  if (!/^[a-zA-Z0-9._-]+$/.test(model)) return null;
+
+  let endpoint: string;
+  if (isGemini) {
+    endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  } else {
+    const rawBase = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    try {
+      const parsedUrl = new URL(rawBase);
+      if (parsedUrl.protocol !== 'https:') return null;
+      endpoint = parsedUrl.toString().replace(/\/+$/, '') + '/chat/completions';
+    } catch {
+      return null;
+    }
+  }
+
   const instructions =
     'You are AIRWISE AI, a specialized environmental health and family wellness assistant developed for Hack2Skill Challenge 6. ' +
     'Your goal is to provide empathetic, scientifically rigorous, structured advice to families dealing with winter smog, urban air pollution, and daily routines. ' +
@@ -55,10 +71,6 @@ export async function generateGuidance(context: string): Promise<string | null> 
     'Keep your response structured, practical, empathetic, and under 350 words.';
 
   try {
-    const endpoint = isGemini
-      ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
-      : (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '') + '/chat/completions';
-
     const response = await fetch(endpoint, {
       method: 'POST',
       redirect: 'error',

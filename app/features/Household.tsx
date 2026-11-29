@@ -110,8 +110,8 @@ export default function Household({
       </p>
 
       {/* Quick Testing Presets */}
-      <div style={{ marginTop: 14 }}>
-        <p className="eyebrow"><Sparkles size={14} /> Quick Scenario Presets</p>
+      <div className="section-gap">
+        <p className="eyebrow"><Sparkles size={14} aria-hidden="true" /> Quick Scenario Presets</p>
         <div className="preset-grid">
           {Object.entries(sampleProfiles).map(([key, item]) => (
             <button
@@ -127,13 +127,13 @@ export default function Household({
         </div>
       </div>
 
-      <div style={{ margin: '14px 0', padding: '12px 14px', background: 'var(--bg)', borderRadius: 10 }}>
+      <div className="active-location-box">
         <b>Current Active Location:</b> {draft.location.name} (Lat: {draft.location.lat}, Lon: {draft.location.lon})
       </div>
 
       {demo ? (
         <p className="banner">
-          <Info size={16} /> Demo mode is pinned to the New Delhi winter smog scenario. Exit demo from the top bar to select your own location.
+          <Info size={16} aria-hidden="true" /> Demo mode is pinned to the New Delhi winter smog scenario. Exit demo from the top bar to select your own location.
         </p>
       ) : (
         <form
@@ -154,17 +154,17 @@ export default function Household({
             value={city}
             onChange={e => setCity(e.target.value)}
           />
-          <button className="btn secondary" disabled={busy || city.trim().length < 2}>
-            <Search size={16} /> Search City
+          <button className="btn secondary" type="submit" disabled={busy || city.trim().length < 2}>
+            <Search size={16} aria-hidden="true" /> Search City
           </button>
           <button className="btn secondary" type="button" onClick={locate} disabled={busy}>
-            <LocateFixed size={16} /> Use GPS Location
+            <LocateFixed size={16} aria-hidden="true" /> Use GPS Location
           </button>
         </form>
       )}
 
       {matches.length > 0 && (
-        <div className="result-list" role="listbox">
+        <div className="result-list" role="region" aria-label="Matching cities">
           {matches.map(({ id, ...match }) => (
             <button
               type="button"
@@ -173,7 +173,7 @@ export default function Household({
               onClick={() => {
                 update('location', match);
                 setMatches([]);
-                setStatus(`Selected ${match.name}. Click 'Save Family Profile' below.`);
+                setStatus(`Selected ${match.name}. Click 'Save family profile' below.`);
               }}
             >
               {match.name}
@@ -307,7 +307,7 @@ export default function Household({
               ))}
             </select>
           </label>
-          <label htmlFor="profile-lifestyle-notes" style={{ gridColumn: 'span 2' }}>
+          <label htmlFor="profile-lifestyle-notes" className="form-grid-span">
             Family lifestyle notes (e.g. evening jogs, terrace garden, balcony smoking neighbors)
             <input
               id="profile-lifestyle-notes"

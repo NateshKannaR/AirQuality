@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, Send, Sparkles } from 'lucide-react';
 import { sourceLabel, type Environment, type Profile } from '../../lib/domain';
 import { recommendations } from '../../lib/advice';
@@ -22,6 +22,13 @@ export default function Assistant({
   const [allowAI, setAllowAI] = useState(false);
   const [error, setError] = useState('');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    };
+  }, []);
 
   async function send(queryText: string) {
     const query = queryText.trim();
@@ -79,7 +86,8 @@ export default function Assistant({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 2000);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopiedIndex(null), 2000);
     } catch {
       setError('Clipboard access is unavailable. Select the response text to copy it.');
     }
@@ -91,6 +99,7 @@ export default function Assistant({
         <h2>Ask about your family’s air quality</h2>
         {messages.length > 0 && (
           <button
+            type="button"
             className="btn secondary compact"
             disabled={busy}
             onClick={() => {
@@ -110,12 +119,13 @@ export default function Assistant({
       <div className="prompt-grid">
         {prompts.map(prompt => (
           <button
+            type="button"
             className="btn secondary"
             key={prompt}
             disabled={busy}
             onClick={() => void send(prompt)}
           >
-            <Sparkles size={14} color="var(--accent)" />
+            <Sparkles size={14} color="var(--accent)" aria-hidden="true" />
             {prompt}
           </button>
         ))}
@@ -126,19 +136,22 @@ export default function Assistant({
         <div className="thread" tabIndex={0} role="log" aria-label="Assistant conversation history" aria-live="polite">
           {messages.map((message, index) => (
             <article
-              key={index}
+              key={`${message.role}-${index}`}
               className={message.role === 'user' ? 'message user' : 'message reply'}
             >
               <div className="message-header">
                 <b>{message.role === 'user' ? 'You' : message.mode || 'AIRWISE Assistant'}</b>
                 {message.role === 'assistant' && (
                   <button
-                    className="plain"
-                    style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}
+                    type="button"
+                    className="plain copy-btn"
                     onClick={() => copyText(message.text, index)}
+                    aria-label="Copy recommendation to clipboard"
                     title="Copy recommendation to clipboard"
                   >
-                    {copiedIndex === index ? <Check size={14} color="var(--accent)" /> : <Copy size={14} />}
+                    {copiedIndex === index
+                      ? <Check size={14} color="var(--accent)" aria-hidden="true" />
+                      : <Copy size={14} aria-hidden="true" />}
                     {copiedIndex === index ? 'Copied' : 'Copy'}
                   </button>
                 )}
@@ -151,8 +164,8 @@ export default function Assistant({
       )}
 
       {busy && (
-        <p role="status" className="banner info" style={{ marginTop: 12 }}>
-          <Sparkles size={16} /> Analyzing environmental context and formulating personalized recommendations…
+        <p role="status" className="banner info section-gap">
+          <Sparkles size={16} aria-hidden="true" /> Analyzing environmental context and formulating personalized recommendations…
         </p>
       )}
 
@@ -172,12 +185,12 @@ export default function Assistant({
           required
         />
         <button className="btn primary" type="submit" disabled={busy || !question.trim()} aria-label="Send message to AI assistant">
-          <Send size={16} /> Send
+          <Send size={16} aria-hidden="true" /> Send
         </button>
       </form>
 
       {!demo && (
-        <label className="check" style={{ marginTop: 10 }}>
+        <label className="check section-gap">
           <input
             type="checkbox"
             checked={allowAI}

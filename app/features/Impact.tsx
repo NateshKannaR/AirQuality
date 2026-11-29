@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Leaf, Sparkles, Compass, TreeDeciduous } from 'lucide-react';
-import { electricityFactor, equivalencies, travelModes, travelSavings } from '../../lib/impact';
+import { Compass, Leaf, Sparkles, TreeDeciduous } from 'lucide-react';
+import { equivalencies, monthlyEmissionComparison, travelModes } from '../../lib/impact';
 import { NumberField } from '../components/NumberField';
 
 export default function Impact() {
@@ -9,10 +9,8 @@ export default function Impact() {
   const [trips, setTrips] = useState(10);
   const [kwh, setKwh] = useState(10);
 
-  const option = travelModes.find(item => item.name === mode);
-  const baseline = !option ? (kwh || 0) * electricityFactor : (distance || 0) * (trips || 0) * travelModes[0].factor;
-  const saving = !option ? baseline : travelSavings(distance || 0, trips || 0, option.factor);
-  const equiv = equivalencies(saving);
+  const comparison = monthlyEmissionComparison(mode, distance, trips, kwh);
+  const equiv = equivalencies(comparison.saving);
 
   return (
     <section className="card module-card">
@@ -42,7 +40,7 @@ export default function Impact() {
           </select>
         </label>
 
-        {!option ? (
+        {comparison.isElectricity ? (
           <NumberField
             label="Monthly electricity saved (kWh)"
             value={kwh}
@@ -73,43 +71,46 @@ export default function Impact() {
       </div>
 
       <div className="impact-total" aria-live="polite">
-        <Leaf size={32} />
+        <Leaf size={32} aria-hidden="true" />
         <div>
-          <strong>{saving.toFixed(2)}</strong> kg CO₂e saved per month
-          <div style={{ fontSize: '0.88rem', color: 'var(--muted)', marginTop: 2 }}>
+          <strong>{comparison.saving.toFixed(2)}</strong> kg CO₂e saved per month
+          <div className="subnote">
             Compared to solo gasoline vehicle commuting or standard grid power
           </div>
         </div>
       </div>
 
-      {[{ label: 'Baseline', amount: baseline }, { label: 'Alternative', amount: Math.max(0, baseline - saving) }].map(item => (
+      {[
+        { label: 'Baseline', amount: comparison.baseline },
+        { label: 'Alternative', amount: comparison.alternative },
+      ].map(item => (
         <div className="bar-item" key={item.label}>
           <div className="row">
             <b>{item.label}</b>
             <span>{item.amount.toFixed(2)} kg CO₂e</span>
           </div>
           <div className="bar" aria-hidden="true">
-            <span style={{ width: (baseline ? (100 * item.amount) / baseline : 0) + '%' }} />
+            <span style={{ width: (comparison.baseline ? (100 * item.amount) / comparison.baseline : 0) + '%' }} />
           </div>
         </div>
       ))}
 
       {/* Real-World Equivalencies Cards */}
-      <div style={{ marginTop: 14 }}>
-        <p className="eyebrow"><TreeDeciduous size={14} /> EPA Real-World Equivalencies</p>
-        <div className="feature-grid" style={{ marginTop: 10 }}>
+      <div className="section-gap">
+        <p className="eyebrow"><TreeDeciduous size={14} aria-hidden="true" /> EPA Real-World Equivalencies</p>
+        <div className="feature-grid">
           <div className="card feature">
-            <TreeDeciduous size={22} color="var(--accent)" />
+            <TreeDeciduous size={22} color="var(--accent)" aria-hidden="true" />
             <h3>{equiv.treeMonths} Tree-Months</h3>
             <p>Equivalent to the carbon sequestered by an urban tree growing for {equiv.treeMonths} months.</p>
           </div>
           <div className="card feature">
-            <Compass size={22} color="var(--accent)" />
+            <Compass size={22} color="var(--accent)" aria-hidden="true" />
             <h3>{equiv.carKmEquivalent} km Not Driven</h3>
             <p>Equivalent to eliminating {equiv.carKmEquivalent} km of driving in an average passenger car.</p>
           </div>
           <div className="card feature">
-            <Sparkles size={22} color="var(--accent)" />
+            <Sparkles size={22} color="var(--accent)" aria-hidden="true" />
             <h3>{equiv.phoneCharges} Phone Charges</h3>
             <p>Equivalent to the electricity required to fully charge {equiv.phoneCharges} smartphones.</p>
           </div>
@@ -117,11 +118,9 @@ export default function Impact() {
       </div>
 
       {/* Scientific Distinction Card */}
-      <div style={{ marginTop: 20, padding: 16, borderRadius: 12, background: 'var(--soft)', border: '1px solid var(--line)' }}>
-        <h4 style={{ color: 'var(--accent-strong)', marginBottom: 6 }}>
-          🔬 Scientific Clarity: Climate Impact (CO₂e) vs. Local Air Pollution (PM₂.₅)
-        </h4>
-        <p style={{ fontSize: '0.9rem', color: 'var(--muted)', margin: 0, lineHeight: 1.5 }}>
+      <div className="note-card">
+        <h3>Scientific Clarity: Climate Impact (CO₂e) vs. Local Air Pollution (PM₂.₅)</h3>
+        <p>
           CO₂e expresses the warming impact of greenhouse gases. PM₂.₅ measures airborne particles.
           A change in estimated travel emissions alone cannot determine local air quality or personal exposure.
         </p>

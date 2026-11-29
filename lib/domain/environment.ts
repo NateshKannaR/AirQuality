@@ -29,6 +29,9 @@ export type Environment = {
   referenceTime: number;
 };
 
+/**
+ * Builds an empty environment telemetry snapshot with unavailable mode and null pollutant/weather fields.
+ */
 export function emptyEnvironment(): Environment {
   return {
     mode: 'unavailable',
@@ -58,6 +61,11 @@ export function emptyEnvironment(): Environment {
   };
 }
 
+/**
+ * Generates an illustrative simulated New Delhi winter smog environment for demo exploration.
+ * @param now Reference timestamp in milliseconds
+ * @returns Simulated Environment snapshot with 49 hourly data points (-24h to +24h)
+ */
 export function demoEnvironment(now = Date.now()): Environment {
   const time = Math.floor(now / 3600000) * 3600000;
   const pattern = [182, 178, 174, 159, 154, 148, 153, 165, 171, 180, 192, 185];
@@ -92,7 +100,14 @@ export function demoEnvironment(now = Date.now()): Environment {
   };
 }
 
-export function timeLabel(time: number, timezone: string, date = false) {
+/**
+ * Formats a Unix epoch timestamp into a localized clock string for the target IANA timezone.
+ * @param time Epoch timestamp in milliseconds
+ * @param timezone IANA timezone identifier (e.g. 'Asia/Kolkata')
+ * @param date When true, includes short day and month alongside time
+ * @returns Formatted local date/time string
+ */
+export function timeLabel(time: number, timezone: string, date = false): string {
   try {
     return new Intl.DateTimeFormat('en-IN', {
       timeZone: timezone,
@@ -109,7 +124,12 @@ export function timeLabel(time: number, timezone: string, date = false) {
   }
 }
 
-export function sourceLabel(environment: Environment) {
+/**
+ * Returns a transparent data provenance label distinguishing modeled, demo, and unavailable states.
+ * @param environment Current environmental telemetry object
+ * @returns Human-readable attribution label
+ */
+export function sourceLabel(environment: Environment): string {
   return {
     model: 'Open-Meteo model estimates',
     demo: 'Simulated New Delhi demo data',
@@ -120,6 +140,11 @@ export function sourceLabel(environment: Environment) {
 export const WINTER_INVERSION_MAX_WIND_KMH = 7;
 export const WINTER_INVERSION_MAX_TEMP_C = 20;
 
+/**
+ * Evaluates whether current wind speed and ambient temperature match winter thermal inversion risk thresholds.
+ * @param environment Environmental snapshot containing meteorology readings
+ * @returns True when wind <= 7 km/h and temperature <= 20°C
+ */
 export function isWinterInversionRisk(environment: Environment): boolean {
   const wind = environment.weather.values.wind_speed_10m;
   const temp = environment.weather.values.temperature_2m;

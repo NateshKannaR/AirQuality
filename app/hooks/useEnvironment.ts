@@ -4,6 +4,12 @@ import { emptyEnvironment, type Environment, type Location } from '../../lib/dom
 const refreshInterval = 5 * 60 * 1000;
 const unavailable = emptyEnvironment();
 
+/**
+ * Polls live environmental air quality and weather snapshots for a location while the tab is visible.
+ * @param location Selected geographic coordinates and name
+ * @param enabled Whether live polling should be active
+ * @returns Current telemetry snapshot, loading flag, and manual refresh trigger
+ */
 export function useEnvironment(location: Location, enabled: boolean) {
   const [reading, setReading] = useState<{ query: string; data: Environment } | null>(null);
   const [pending, setPending] = useState(false);

@@ -1,5 +1,9 @@
 import { useId } from 'react';
 
+/**
+ * Accessible numeric input field bound to a label via React useId.
+ * Allows clearing during typing and clamps out-of-range or empty values on blur.
+ */
 export function NumberField({
   label,
   value,
@@ -30,8 +34,15 @@ export function NumberField({
           const input = event.currentTarget;
           if (input.validity.valid) {
             set(input.valueAsNumber);
-          } else {
+          } else if (Number.isFinite(input.valueAsNumber)) {
             set(Math.min(max, Math.max(min, input.valueAsNumber)));
+          }
+        }}
+        onBlur={() => {
+          if (!Number.isFinite(value)) {
+            set(min);
+          } else {
+            set(Math.min(max, Math.max(min, value)));
           }
         }}
       />

@@ -25,6 +25,7 @@
   --accent: #146950;
   --chart-ink: #1b8b6a;
   --accent-strong: #094d3a;
+  --toast-bg: #094d3a;
   --soft: #e2f2e9;
   --soft-hover: #d2ebd9;
   --focus: #0f6c52;
@@ -54,6 +55,7 @@
   --accent: #77d9b4;
   --chart-ink: #68d5af;
   --accent-strong: #7ee0bb;
+  --toast-bg: #094d3a;
   --soft: #193327;
   --soft-hover: #214334;
   --focus: #52cca0;
@@ -104,7 +106,13 @@ a {
   text-underline-offset: 0.2em;
 }
 
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex="0"]:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

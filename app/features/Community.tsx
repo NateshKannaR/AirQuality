@@ -40,7 +40,7 @@ export default function Community({ demo }: { demo: boolean }) {
         </p>
       )}
 
-      <h3 style={{ marginTop: 20 }}>Your Household Clean Air Commitments</h3>
+      <h3 className="section-gap-lg">Your Household Clean Air Commitments</h3>
       <div className="task-list">
         {challenges.map((challenge, idx) => {
           const checkId = `community-challenge-${idx}`;
@@ -65,7 +65,7 @@ export default function Community({ demo }: { demo: boolean }) {
         })}
       </div>
 
-      <p className="meta" style={{ marginTop: 14 }}>
+      <p className="meta section-gap">
         Household commitments are saved in this browser. Citywide AQI depends on many sources and weather conditions.
       </p>
     </section>

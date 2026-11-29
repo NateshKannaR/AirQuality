@@ -78,3 +78,44 @@ test('missing live readings remain unavailable across household tools', async ({
   await expect(page.getByText('0 of 6', { exact: true })).toBeVisible();
   await expect(page.getByText(/Illustrative community goal/)).toHaveCount(0);
 });
+
+test('city search lets households select a location and indoor height adjusts CADR metrics', async ({ page }, info) => {
+  await page.route('**/api/environment?*', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mode: 'model',
+        timezone: 'Europe/London',
+        referenceTime: 0,
+        air: { time: 0, values: { us_aqi: 42, pm2_5: 10, pm10: 18, carbon_monoxide: 200, nitrogen_dioxide: 15, ozone: 30 } },
+        weather: { time: 0, values: { temperature_2m: 12, relative_humidity_2m: 70, wind_speed_10m: 14, weather_code: 2 } },
+        series: [{ time: 0, aqi: 42 }, { time: 3600000, aqi: 40 }],
+      }),
+    })
+  );
+  await page.route('**/api/locations?*', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        { id: 1, name: 'London, England, United Kingdom', lat: 51.5085, lon: -0.1257, country: 'United Kingdom', admin1: 'England' },
+      ]),
+    })
+  );
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).first().click();
+  await goTo(page, info, 'Family profile');
+  await page.getByLabel('Search city name').fill('London');
+  await page.getByRole('button', { name: 'Search City' }).click();
+  await page.getByRole('region', { name: 'Matching cities' }).getByRole('button', { name: 'London, England, United Kingdom' }).click();
+  await page.getByRole('button', { name: 'Save family profile' }).click();
+  await expect(page.getByRole('status')).toHaveText('Family profile saved.');
+
+  await goTo(page, info, 'Indoor air lab');
+  const heightField = page.getByLabel('Ceiling Height (meters)');
+  await heightField.fill('4');
+  await expect(page.getByText('360 m³/h')).toBeVisible();
+  await expect(page.getByText('4.7 Air Changes/Hr')).toBeVisible();
+});

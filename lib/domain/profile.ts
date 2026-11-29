@@ -104,7 +104,17 @@ export const sampleProfiles: Record<string, { label: string; profile: Profile }>
   },
 };
 
-export function householdSensitivity(profile: Profile): { level: 'High' | 'Moderate' | 'Standard'; tags: string[] } {
+export type HouseholdSensitivity = {
+  level: 'High' | 'Moderate' | 'Standard';
+  tags: string[];
+};
+
+/**
+ * Classifies household air pollution sensitivity from vulnerable demographic indicators.
+ * @param profile Validated household profile
+ * @returns Risk level ('High' | 'Moderate' | 'Standard') and descriptive group tags
+ */
+export function householdSensitivity(profile: Profile): HouseholdSensitivity {
   const tags: string[] = [];
   if (profile.children) tags.push('Children');
   if (profile.elderly) tags.push('Older adults');
