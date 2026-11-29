@@ -486,3 +486,11 @@ tr:last-child td {
   grid-column: 1 / -1;
 }
 
+.badge-inline {
+  margin-left: 6px;
+}
+
+tr.preferred-row td {
+  background: var(--soft);
+}
+

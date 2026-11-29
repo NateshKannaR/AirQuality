@@ -1,8 +1,14 @@
-type JsonResult =
+export type JsonResult =
   | { ok: true; value: unknown }
   | { ok: false; status: 400 | 413; error: string };
 
-/** Enforce the byte limit while reading, including when Content-Length is absent. */
+/**
+ * Streams and parses a UTF-8 JSON request body while enforcing an exact byte cap,
+ * even when the Content-Length header is omitted or chunked transfer encoding is used.
+ * @param request Incoming HTTP Request object
+ * @param maxBytes Maximum allowed decoded payload size in bytes
+ * @returns Parsed JSON result or bounded HTTP 400/413 error descriptor
+ */
 export async function readJson(request: Request, maxBytes: number): Promise<JsonResult> {
   const tooLarge = { ok: false, status: 413, error: 'Conversation payload is too large.' } as const;
   const invalid = { ok: false, status: 400, error: 'Invalid JSON request format.' } as const;

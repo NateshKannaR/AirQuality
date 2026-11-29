@@ -84,10 +84,10 @@ export default function Mobility({
               const dose = calculateMinuteVentilationDose(mode.name, safeDistance, pm25);
 
               return (
-                <tr key={mode.name} style={isPreferred ? { background: 'var(--soft)' } : undefined}>
+                <tr key={mode.name} className={isPreferred ? 'preferred-row' : undefined}>
                   <td>
                     <b>{mode.name}</b>
-                    {isPreferred && <span className="badge" style={{ marginLeft: 6 }}>Preferred</span>}
+                    {isPreferred && <span className="badge badge-inline">Preferred</span>}
                     <small className="table-note">{mode.description}</small>
                   </td>
                   <td>{tripCO2e.toFixed(2)} kg</td>

@@ -9,12 +9,25 @@ const MAX_BUCKETS = 10_000;
 const CLEANUP_INTERVAL_MS = 60_000;
 let nextCleanup = 0;
 
-/** Fixed windows are local to one server instance. Expired buckets are reclaimed on demand. */
+export type RateLimitStatus = {
+  allowed: boolean;
+  remaining: number;
+  resetInSec: number;
+};
+
+/**
+ * Checks and increments a fixed-window request quota for a client/route identifier.
+ * Fixed windows are local to one server instance and expired buckets are reclaimed on demand.
+ * @param identifier Unique route + client key
+ * @param limit Maximum allowed requests per window
+ * @param windowMs Window duration in milliseconds
+ * @returns Allowance status, remaining quota, and seconds until reset
+ */
 export function checkRateLimit(
   identifier: string,
   limit: number,
   windowMs: number
-): { allowed: boolean; remaining: number; resetInSec: number } {
+): RateLimitStatus {
   const now = Date.now();
   if (now >= nextCleanup) {
     for (const [key, record] of store) {

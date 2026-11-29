@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Compass, Leaf, Sparkles, TreeDeciduous } from 'lucide-react';
 import { equivalencies, monthlyEmissionComparison, travelModes } from '../../lib/impact';
 import { NumberField } from '../components/NumberField';
+import { SelectField, type SelectOption } from '../components/SelectField';
+
+const impactOptions: SelectOption[] = [
+  ...travelModes.slice(1).map(item => ({ value: item.name, label: item.name })),
+  { value: 'electricity', label: 'Reduce electricity use' },
+];
 
 export default function Impact() {
   const [mode, setMode] = useState('Public transport');
@@ -23,22 +29,13 @@ export default function Impact() {
       </p>
 
       <div className="form-grid">
-        <label htmlFor="impact-alternative-mode">
-          Alternative
-          <select
-            id="impact-alternative-mode"
-            aria-label="Alternative travel or energy choice"
-            value={mode}
-            onChange={e => setMode(e.target.value)}
-          >
-            {travelModes.slice(1).map(item => (
-              <option key={item.name} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-            <option value="electricity">Reduce electricity use</option>
-          </select>
-        </label>
+        <SelectField
+          label="Alternative"
+          ariaLabel="Alternative travel or energy choice"
+          value={mode}
+          options={impactOptions}
+          onChange={setMode}
+        />
 
         {comparison.isElectricity ? (
           <NumberField

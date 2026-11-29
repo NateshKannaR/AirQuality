@@ -1,5 +1,6 @@
 import { CheckCircle2 } from 'lucide-react';
 import { travelModes, travelSavings } from '../../lib/impact';
+import { ChecklistGroup, type ChecklistItem } from '../components/ChecklistGroup';
 import { useStored, strings } from '../hooks/useStored';
 
 const challenges = [
@@ -10,6 +11,8 @@ const challenges = [
   'Share official air quality advisory with residential neighborhood group',
   'Refrain from outdoor bonfire, leaf burning, or trash incineration',
 ];
+
+const challengeItems: ChecklistItem[] = challenges.map(label => ({ id: label, label }));
 
 export default function Community({ demo }: { demo: boolean }) {
   const [done, setDone] = useStored('airwise-actions-' + demo, demo ? challenges.slice(0, 3) : [], strings);
@@ -41,29 +44,13 @@ export default function Community({ demo }: { demo: boolean }) {
       )}
 
       <h3 className="section-gap-lg">Your Household Clean Air Commitments</h3>
-      <div className="task-list">
-        {challenges.map((challenge, idx) => {
-          const checkId = `community-challenge-${idx}`;
-          return (
-            <label htmlFor={checkId} className="task" key={challenge}>
-              <input
-                id={checkId}
-                type="checkbox"
-                aria-label={challenge}
-                checked={done.includes(challenge)}
-                onChange={e =>
-                  setDone(
-                    e.target.checked
-                      ? [...done, challenge]
-                      : done.filter(val => val !== challenge)
-                  )
-                }
-              />
-              {challenge}
-            </label>
-          );
-        })}
-      </div>
+      <ChecklistGroup
+        items={challengeItems}
+        checked={done}
+        onToggle={(id, checked) =>
+          setDone(checked ? [...done, id] : done.filter(val => val !== id))
+        }
+      />
 
       <p className="meta section-gap">
         Household commitments are saved in this browser. Citywide AQI depends on many sources and weather conditions.

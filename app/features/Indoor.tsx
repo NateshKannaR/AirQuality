@@ -7,32 +7,39 @@ import {
   type Environment,
   type Profile,
 } from '../../lib/domain';
+import { ChecklistGroup, type ChecklistItem } from '../components/ChecklistGroup';
 import { NumberField } from '../components/NumberField';
 import { useStored, strings } from '../hooks/useStored';
 
-const indoorTasks = [
+const indoorTasks: ChecklistItem[] = [
   {
-    name: 'Ventilation',
+    id: 'Ventilation',
+    label: 'Ventilation',
     detail: 'Compare outdoor conditions with an indoor reading if available. Use exhaust for cooking, and never block safety ventilation for fuel-burning appliances.',
   },
   {
-    name: 'Cooking smoke',
+    id: 'Cooking smoke',
+    label: 'Cooking smoke',
     detail: 'Use a range hood vented outdoors where available. Avoid heating oils until they smoke and use lids when practical.',
   },
   {
-    name: 'Dust management',
+    id: 'Dust management',
+    label: 'Dust management',
     detail: 'Damp-dust and wet-mop where appropriate to reduce the amount of dust that returns to the air.',
   },
   {
-    name: 'Cleaning products',
+    id: 'Cleaning products',
+    label: 'Cleaning products',
     detail: 'Choose unscented products when practical, follow label directions and never mix cleaning chemicals.',
   },
   {
-    name: 'Air purifier',
+    id: 'Air purifier',
+    label: 'Air purifier',
     detail: 'Look for a particle clean air delivery rate appropriate to the room. Avoid devices that intentionally generate ozone.',
   },
   {
-    name: 'Indoor source check',
+    id: 'Indoor source check',
+    label: 'Indoor source check',
     detail: 'Check for smoking, incense, candles, cooking, dampness and dust from renovation. Remove or capture pollution near its source when possible.',
   },
 ];
@@ -84,33 +91,13 @@ export default function Indoor({
           <span className="badge">Indoor Checklist</span>
         </div>
         <p className="meta">{checked.length} of {indoorTasks.length} completed</p>
-
-        <div className="task-list">
-          {indoorTasks.map(item => {
-            const taskId = `indoor-task-${item.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
-            return (
-              <label htmlFor={taskId} className="task" key={item.name}>
-                <input
-                  id={taskId}
-                  type="checkbox"
-                  aria-label={item.name}
-                  checked={checked.includes(item.name)}
-                  onChange={e =>
-                    setChecked(
-                      e.target.checked
-                        ? [...checked, item.name]
-                        : checked.filter(val => val !== item.name)
-                    )
-                  }
-                />
-                <span>
-                  <b>{item.name}</b>
-                  <small>{item.detail}</small>
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        <ChecklistGroup
+          items={indoorTasks}
+          checked={checked}
+          onToggle={(id, isChecked) =>
+            setChecked(isChecked ? [...checked, id] : checked.filter(val => val !== id))
+          }
+        />
       </section>
 
       {/* CADR Air Purifier Sizing Calculator */}

@@ -1,14 +1,35 @@
 import { useState, type FormEvent } from 'react';
-import { LocateFixed, Sparkles, Info, Search } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import {
-  profileSchema,
-  type Location,
   householdSensitivity,
+  profileSchema,
   sampleProfiles,
   transportOptions,
   type Profile,
 } from '../../lib/domain';
 import { NumberField } from '../components/NumberField';
+import { SelectField } from '../components/SelectField';
+import { LocationSearch } from './LocationSearch';
+
+const homeOptions: readonly Profile['home'][] = ['Apartment', 'House', 'Shared home'];
+const ventilationOptions: readonly Profile['ventilation'][] = [
+  'Openable windows',
+  'Mechanical ventilation',
+  'Limited ventilation',
+];
+const budgetOptions: readonly Profile['budget'][] = ['No-cost first', 'Low cost', 'Flexible'];
+const outdoorWindowOptions: readonly Profile['outdoorWindow'][] = [
+  'Early morning (6-9 AM)',
+  'Midday (11 AM-3 PM)',
+  'Late afternoon (4-7 PM)',
+  'Flexible',
+];
+const memberFlags: readonly { key: 'children' | 'elderly' | 'pets' | 'purifier'; label: string }[] = [
+  { key: 'children', label: 'Children' },
+  { key: 'elderly', label: 'Older adults' },
+  { key: 'pets', label: 'Pets' },
+  { key: 'purifier', label: 'Air purifier' },
+];
 
 export default function Household({
   profile,
@@ -20,10 +41,7 @@ export default function Household({
   save: (value: Profile) => void;
 }) {
   const [draft, setDraft] = useState<Profile>(profile);
-  const [city, setCity] = useState('');
-  const [matches, setMatches] = useState<(Location & { id: number })[]>([]);
   const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
 
   function update<K extends keyof Profile>(key: K, value: Profile[K]) {
     setDraft(previous => ({ ...previous, [key]: value }));
@@ -31,58 +49,13 @@ export default function Household({
 
   const sensitivity = householdSensitivity(draft);
 
-  async function search() {
-    if (busy || city.trim().length < 2) return;
-    setBusy(true);
-    setMatches([]);
-    setStatus('Searching worldwide cities…');
-    try {
-      const response = await fetch('/api/locations?' + new URLSearchParams({ q: city }));
-      if (!response.ok) throw new Error();
-      const locations = await response.json();
-      setMatches(locations);
-      setStatus(locations.length ? 'Select a city from the list below and save.' : 'No matching cities found.');
-    } catch {
-      setStatus('City lookup is temporarily unavailable. You may use your device location.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function locate() {
-    if (!navigator.geolocation) {
-      setStatus('Device location is not supported by this browser.');
-      return;
-    }
-    setBusy(true);
-    setStatus('Requesting device location…');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        update('location', {
-          name: 'Device Location (GPS)',
-          lat: Number(coords.latitude.toFixed(4)),
-          lon: Number(coords.longitude.toFixed(4)),
-        });
-        setMatches([]);
-        setStatus('Device coordinates captured. Save your profile to apply.');
-        setBusy(false);
-      },
-      () => {
-        setStatus('Location permission was denied or timed out. Search for a city instead.');
-        setBusy(false);
-      },
-      { timeout: 9000 }
-    );
-  }
-
   function applyPreset(key: string) {
     const preset = sampleProfiles[key];
-    if (preset) {
-      const next = demo ? { ...preset.profile, location: profile.location } : preset.profile;
-      setDraft(next);
-      save(next);
-      setStatus(`Applied preset: ${preset.label}`);
-    }
+    if (!preset) return;
+    const next = demo ? { ...preset.profile, location: profile.location } : preset.profile;
+    setDraft(next);
+    save(next);
+    setStatus(`Applied preset: ${preset.label}`);
   }
 
   function submit(event: FormEvent) {
@@ -131,56 +104,11 @@ export default function Household({
         <b>Current Active Location:</b> {draft.location.name} (Lat: {draft.location.lat}, Lon: {draft.location.lon})
       </div>
 
-      {demo ? (
-        <p className="banner">
-          <Info size={16} aria-hidden="true" /> Demo mode is pinned to the New Delhi winter smog scenario. Exit demo from the top bar to select your own location.
-        </p>
-      ) : (
-        <form
-          className="search-form"
-          onSubmit={e => {
-            e.preventDefault();
-            void search();
-          }}
-        >
-          <label className="sr-only" htmlFor="city-search">
-            Search location
-          </label>
-          <input
-            id="city-search"
-            aria-label="Search city name"
-            placeholder="Search city (e.g., Delhi, London, Tokyo, New York)..."
-            maxLength={80}
-            value={city}
-            onChange={e => setCity(e.target.value)}
-          />
-          <button className="btn secondary" type="submit" disabled={busy || city.trim().length < 2}>
-            <Search size={16} aria-hidden="true" /> Search City
-          </button>
-          <button className="btn secondary" type="button" onClick={locate} disabled={busy}>
-            <LocateFixed size={16} aria-hidden="true" /> Use GPS Location
-          </button>
-        </form>
-      )}
-
-      {matches.length > 0 && (
-        <div className="result-list" role="region" aria-label="Matching cities">
-          {matches.map(({ id, ...match }) => (
-            <button
-              type="button"
-              className="btn secondary"
-              key={id}
-              onClick={() => {
-                update('location', match);
-                setMatches([]);
-                setStatus(`Selected ${match.name}. Click 'Save family profile' below.`);
-              }}
-            >
-              {match.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <LocationSearch
+        demo={demo}
+        onSelect={location => update('location', location)}
+        onStatus={setStatus}
+      />
 
       {status && <p role="status" className="banner">{status}</p>}
 
@@ -215,21 +143,12 @@ export default function Household({
               onChange={e => update('school', e.target.value)}
             />
           </label>
-          <label htmlFor="profile-transport-mode">
-            Primary commute mode
-            <select
-              id="profile-transport-mode"
-              aria-label="Primary commute mode"
-              value={draft.transport}
-              onChange={e => update('transport', e.target.value as Profile['transport'])}
-            >
-              {transportOptions.map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Primary commute mode"
+            value={draft.transport}
+            options={transportOptions}
+            onChange={v => update('transport', v)}
+          />
           <NumberField
             label="Average one-way commute distance (km)"
             value={draft.commuteDistanceKm}
@@ -238,75 +157,30 @@ export default function Household({
             max={300}
             step={0.5}
           />
-          <label htmlFor="profile-home-type">
-            Home architecture
-            <select
-              id="profile-home-type"
-              aria-label="Home architecture"
-              value={draft.home}
-              onChange={e => update('home', e.target.value as Profile['home'])}
-            >
-              {['Apartment', 'House', 'Shared home'].map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="profile-ventilation-type">
-            Ventilation setup
-            <select
-              id="profile-ventilation-type"
-              aria-label="Ventilation setup"
-              value={draft.ventilation}
-              onChange={e => update('ventilation', e.target.value as Profile['ventilation'])}
-            >
-              {[
-                'Openable windows',
-                'Mechanical ventilation',
-                'Limited ventilation',
-              ].map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="profile-budget-sensitivity">
-            Budget sensitivity for clean air solutions
-            <select
-              id="profile-budget-sensitivity"
-              aria-label="Budget sensitivity for clean air solutions"
-              value={draft.budget}
-              onChange={e => update('budget', e.target.value as Profile['budget'])}
-            >
-              {['No-cost first', 'Low cost', 'Flexible'].map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="profile-outdoor-window">
-            Preferred outdoor activity window
-            <select
-              id="profile-outdoor-window"
-              aria-label="Preferred outdoor activity window"
-              value={draft.outdoorWindow}
-              onChange={e => update('outdoorWindow', e.target.value as Profile['outdoorWindow'])}
-            >
-              {[
-                'Early morning (6-9 AM)',
-                'Midday (11 AM-3 PM)',
-                'Late afternoon (4-7 PM)',
-                'Flexible',
-              ].map(v => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label="Home architecture"
+            value={draft.home}
+            options={homeOptions}
+            onChange={v => update('home', v)}
+          />
+          <SelectField
+            label="Ventilation setup"
+            value={draft.ventilation}
+            options={ventilationOptions}
+            onChange={v => update('ventilation', v)}
+          />
+          <SelectField
+            label="Budget sensitivity for clean air solutions"
+            value={draft.budget}
+            options={budgetOptions}
+            onChange={v => update('budget', v)}
+          />
+          <SelectField
+            label="Preferred outdoor activity window"
+            value={draft.outdoorWindow}
+            options={outdoorWindowOptions}
+            onChange={v => update('outdoorWindow', v)}
+          />
           <label htmlFor="profile-lifestyle-notes" className="form-grid-span">
             Family lifestyle notes (e.g. evening jogs, terrace garden, balcony smoking neighbors)
             <input
@@ -322,22 +196,16 @@ export default function Household({
 
         <fieldset className="checks">
           <legend>Household needs and equipment</legend>
-          {[
-            ['children', 'Children'],
-            ['elderly', 'Older adults'],
-            ['pets', 'Pets'],
-            ['purifier', 'Air purifier'],
-          ].map(([key, label]) => {
-            const field = key as 'children' | 'elderly' | 'pets' | 'purifier';
-            const checkId = `profile-check-${field}`;
+          {memberFlags.map(({ key, label }) => {
+            const checkId = `profile-check-${key}`;
             return (
-              <label htmlFor={checkId} className="check" key={field}>
+              <label htmlFor={checkId} className="check" key={key}>
                 <input
                   id={checkId}
                   type="checkbox"
                   aria-label={label}
-                  checked={draft[field]}
-                  onChange={e => update(field, e.target.checked)}
+                  checked={draft[key]}
+                  onChange={e => update(key, e.target.checked)}
                 />
                 {label}
               </label>
