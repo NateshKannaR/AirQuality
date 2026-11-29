@@ -242,7 +242,7 @@ If `GEMINI_API_KEY` is not configured, if rate limits are reached, or if an upst
 
 Genuine interface captures from the working application:
 
-| Landing Page & Search | Live Dashboard & AQI Gauge |
+| Landing Page | New Delhi Demo Dashboard |
 | :---: | :---: |
 | ![AIRWISE AI Landing Page](docs/screenshots/landing.jpg) | ![AIRWISE AI Dashboard](docs/screenshots/dashboard.jpg) |
 

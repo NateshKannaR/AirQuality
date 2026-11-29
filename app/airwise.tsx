@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Activity,
   AlertTriangle,
-  ArrowUpRight,
   Bell,
   Bike,
   CalendarDays,
@@ -120,17 +119,17 @@ function Landing({
   toggleTheme: () => void;
   dark: boolean;
 }) {
+  const sampleIndex = demoEnvironment(0).air.values.us_aqi;
+  const sampleCategory = aqiCategory(sampleIndex);
   return (
     <div className="landing">
-      <a className="skip" href="#main-content">
-        Skip to main content
-      </a>
+      <a className="skip" href="#main-content">Skip to main content</a>
       <header className="landing-nav wrap">
         <Brand />
         <nav aria-label="Main navigation">
           <a href="#features">Features</a>
-          <a href="#how">How It Works</a>
-          <a href="#science">Science &amp; Standards</a>
+          <a href="#how">How it works</a>
+          <a href="#science">Data sources</a>
           <button
             className="icon-button"
             onClick={toggleTheme}
@@ -138,115 +137,60 @@ function Landing({
           >
             {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
-          <button className="btn primary" onClick={() => enter(false)}>
-            Get started
-          </button>
+          <button className="btn primary" onClick={() => enter(false)}>Get started</button>
         </nav>
       </header>
 
       <main id="main-content" tabIndex={-1}>
         <section className="hero wrap">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <Sparkles size={15} /> Hack2Skill Challenge 6 · GenAI Environmental Health
-            </p>
-            <h1>
-              Breathe Smarter.<br />
-              <em>Live Healthier.</em>
-            </h1>
-            <p>
-              An intelligent, family-aware assistant engineered to help households navigate severe winter smog,
-              urban air pollution, and daily exposure with scientifically responsible AI guidance.
-            </p>
+            <p className="eyebrow"><Wind size={17} /> Air quality for families</p>
+            <h1>Breathe smarter.<br /><em>Live healthier.</em></h1>
+            <p>Check your local air forecast and decide when to head out, open windows, or change your commute.</p>
             <div className="actions">
-              <button className="btn primary" onClick={() => enter(false)}>
-                Get Started
-              </button>
-              <button className="btn secondary" onClick={() => enter(true)}>
-                Explore the demo
-              </button>
+              <button className="btn primary" onClick={() => enter(false)}><Gauge size={18} /> Open dashboard</button>
+              <button className="btn secondary" onClick={() => enter(true)}>Explore the demo</button>
             </div>
           </div>
 
-          <div
-            className="hero-image"
-            role="img"
-            aria-label="Illustration of a green, sustainable urban cityscape with clean air"
-          >
-            <div className="hero-card-floating">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span className="status-dot" />
-                <b style={{ fontSize: '0.9rem' }}>Live Smog Inversion Radar</b>
+          <figure className="hero-image">
+            <div className="hero-scene" role="img" aria-label="Illustration of the New Delhi skyline at sunrise" />
+            <figcaption className="hero-sample">
+              <div className="sample-location">
+                <span className="sample-icon"><LocateFixed size={19} /></span>
+                <div><b>New Delhi, India</b><small>Demo conditions</small></div>
               </div>
-              <p style={{ fontSize: '0.84rem', margin: 0, opacity: 0.85 }}>
-                Real-time atmospheric boundary layer monitoring, hourly dispersion forecasts, and automated child/elderly precautions.
-              </p>
-            </div>
-          </div>
+              <div className="sample-reading">
+                <strong>{sampleIndex}</strong>
+                <div><small>US AQI</small><b>{sampleCategory.name}</b></div>
+              </div>
+            </figcaption>
+          </figure>
         </section>
 
-        {/* Global Impact & Health Statistics Band */}
-        <section className="stat-band">
+        <section className="stat-band" aria-label="Global air pollution statistics">
           <div className="wrap stats">
-            <div>
-              <strong>99%</strong>
-              <span>of the global population breathes air exceeding WHO guideline limits (2019)</span>
-            </div>
-            <div>
-              <strong>4.2M</strong>
-              <span>premature deaths each year attributed directly to ambient outdoor PM₂.₅ pollution</span>
-            </div>
-            <a
-              href="https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WHO Global Factsheet <ArrowUpRight size={16} />
+            <div><strong>99%</strong><span>of people lived where air exceeded WHO guideline levels in 2019</span></div>
+            <div><strong>4.2M</strong><span>premature deaths linked to outdoor air pollution worldwide in 2019</span></div>
+            <a href="https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health" target="_blank" rel="noopener noreferrer">
+              WHO fact sheet <ExternalLink size={15} aria-hidden="true" />
             </a>
           </div>
         </section>
 
-        {/* Core Capabilities */}
         <section className="wrap landing-section" id="features">
-          <p className="eyebrow">Core Capabilities</p>
-          <h2>Engineering Environmental Health for Everyday Families</h2>
+          <h2>Plan around the air you breathe.</h2>
           <div className="feature-grid">
             {[
-              {
-                icon: Gauge,
-                title: 'High-Precision Dashboard',
-                body: 'Track PM2.5, PM10, Ozone, NO2, and CO against WHO 2021 guidelines with past 24h history and predictive 24h forecasts.',
-              },
-              {
-                icon: Sparkles,
-                title: 'Gemini AI Assistant',
-                body: 'Server-secure conversational intelligence trained with strict medical guardrails, prompt defense, and uncertainty communication.',
-              },
-              {
-                icon: CalendarDays,
-                title: 'Personalized Daily Routine',
-                body: 'Optimizes morning commutes, school runs, midday ventilation windows, and evening filtration around diurnal smog peaks.',
-              },
-              {
-                icon: House,
-                title: 'Indoor Air Lab',
-                body: 'AHAM-standard CADR room purifier sizing, cooking exhaust protocols, damp-dusting schedules, and filter due dates.',
-              },
-              {
-                icon: Bike,
-                title: 'Low-Emission Mobility',
-                body: 'Compares CO2e emissions, travel times, and respiratory particulate inhalation risk to protect active cyclists and walkers.',
-              },
-              {
-                icon: Leaf,
-                title: 'Impact & Climate Equivalence',
-                body: 'Quantifies verifiable monthly CO2e savings with EPA-equivalent trees planted, car km avoided, and smartphone charges.',
-              },
+              { icon: Gauge, title: 'Air dashboard', body: 'See current outdoor AQI, pollutant estimates and how conditions may change over the next 24 hours.' },
+              { icon: Sparkles, title: 'Family assistant', body: 'Ask about outdoor play, ventilation or commuting and get guidance based on your household and local conditions.' },
+              { icon: CalendarDays, title: 'Daily routine', body: 'Plan school runs, exercise and time outdoors around the forecast.' },
+              { icon: House, title: 'Indoor air lab', body: 'Work through an indoor air checklist, compare filter capacity and set a maintenance reminder.' },
+              { icon: Bike, title: 'Mobility planner', body: 'Compare travel time, estimated emissions and outdoor exposure for your commute.' },
+              { icon: Leaf, title: 'Impact calculator', body: 'Estimate how changes to travel and electricity use can reduce monthly emissions.' },
             ].map(({ icon: Icon, title, body }) => (
               <article className="card feature" key={title}>
-                <span className="feature-icon">
-                  <Icon size={22} />
-                </span>
+                <span className="feature-icon"><Icon size={22} aria-hidden="true" /></span>
                 <h3>{title}</h3>
                 <p>{body}</p>
               </article>
@@ -254,89 +198,53 @@ function Landing({
           </div>
         </section>
 
-        {/* How It Works */}
         <section className="wrap landing-section how" id="how">
           <div>
-            <p className="eyebrow">Seamless Onboarding</p>
-            <h2>Tailored to Your Home, Commute, and Family</h2>
-            <p style={{ color: 'var(--muted)', marginTop: 8 }}>
-              AIRWISE AI bridges macroscopic atmospheric science with the real-world choices parents and caregivers make every day.
-            </p>
+            <p className="eyebrow">How it works</p>
+            <h2>Build a plan for your household.</h2>
           </div>
           <ol>
-            <li>
-              <span className="how-step-num">1</span>
-              <div>
-                <b>Set Location or Detect Coordinates</b>
-                <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--muted)' }}>
-                  Search any global city or use browser GPS to query Copernicus Atmosphere Monitoring Service (CAMS) feeds.
-                </p>
-              </div>
-            </li>
-            <li>
-              <span className="how-step-num">2</span>
-              <div>
-                <b>Configure Household Circumstances</b>
-                <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--muted)' }}>
-                  Add children, older adults, pets, air purifier availability, home ventilation type, and commute schedules.
-                </p>
-              </div>
-            </li>
-            <li>
-              <span className="how-step-num">3</span>
-              <div>
-                <b>Act on High-Accuracy Guidance</b>
-                <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--muted)' }}>
-                  Receive synchronized hourly routines, customized alert thresholds, and safe low-emission travel plans.
-                </p>
-              </div>
-            </li>
+            {[
+              { icon: LocateFixed, title: 'Choose a location', body: 'Search for your city or use your device location.' },
+              { icon: Users, title: 'Set up your household', body: 'Add family members, schedules, ventilation and transport preferences.' },
+              { icon: CalendarDays, title: 'Check the air and plan ahead', body: 'Use your forecast, routine and custom alert thresholds to adjust your day.' },
+            ].map(({ icon: Icon, title, body }) => (
+              <li key={title}>
+                <span className="feature-icon"><Icon size={18} aria-hidden="true" /></span>
+                <div><h3>{title}</h3><p>{body}</p></div>
+              </li>
+            ))}
           </ol>
         </section>
 
-        {/* Science and Standards */}
         <section className="wrap landing-section" id="science">
-          <div className="card" style={{ padding: '28px 32px', background: 'var(--soft)' }}>
-            <div className="row">
-              <p className="eyebrow"><Shield size={16} /> Rigorous Scientific Foundations</p>
-              <span className="badge">No Fake Data Guarantee</span>
+          <div className="science-card">
+            <span className="feature-icon"><Shield size={22} aria-hidden="true" /></span>
+            <div>
+              <h2>Know where your readings come from.</h2>
+              <p>Outdoor estimates and forecasts come from Open-Meteo and CAMS. The dashboard labels simulated data and flags missing readings. Indoor recommendations use the details you share about your home.</p>
+              <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener noreferrer">
+                See the air quality data source <ExternalLink size={15} aria-hidden="true" />
+              </a>
             </div>
-            <h2 style={{ margin: '10px 0' }}>Data Integrity, AI Safety &amp; Responsibility</h2>
-            <p style={{ color: 'var(--muted)', maxWidth: '54rem', lineHeight: 1.6 }}>
-              AIRWISE AI operates under strict environmental data science ethics: modeled atmospheric feeds are attributed transparently;
-              missing measurements are reported as gaps rather than fabricated; indoor air is explicitly identified as unmeasured;
-              and the Gemini AI integration enforces non-diagnostic medical boundaries with immediate emergency direction.
-            </p>
           </div>
         </section>
 
-        {/* End CTA */}
         <section className="wrap landing-section">
           <div className="end-cta">
             <div>
-              <h2>Protect Your Family Today.</h2>
-              <p>
-                Try the interactive New Delhi winter smog demo or connect your location for live environmental intelligence.
-              </p>
+              <h2>Try a winter smog scenario.</h2>
+              <p>Explore a New Delhi forecast and see how a sample family could plan its day.</p>
             </div>
-            <button className="btn" onClick={() => enter(true)}>
-              Explore the demo
-            </button>
+            <button className="btn" onClick={() => enter(true)}>Explore the demo</button>
           </div>
         </section>
       </main>
 
       <footer className="wrap footer">
         <Brand />
-        <p>Built for Hack2Skill Challenge 6: GenAI for Environmental Health &amp; Winter Smog.</p>
-        <div style={{ display: 'flex', gap: 14 }}>
-          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-            Open-Meteo &amp; CAMS API
-          </a>
-          <a href="https://www.airnow.gov/" target="_blank" rel="noopener noreferrer">
-            US EPA AQI Standard
-          </a>
-        </div>
+        <p>Built for Hack2Skill Challenge 6</p>
+        <a href="https://www.airnow.gov/aqi/aqi-basics/" target="_blank" rel="noopener noreferrer">US AQI reference</a>
       </footer>
     </div>
   );
@@ -365,6 +273,8 @@ export default function Airwise() {
   const [dark, setDark] = useState(false);
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [demoMessages, setDemoMessages] = useState<Message[]>(demoConversation);
@@ -434,6 +344,22 @@ export default function Airwise() {
     return () => clearTimeout(timer);
   }, [notice]);
 
+  useEffect(() => {
+    if (!menu) return;
+    menuClose.current?.focus();
+    const media = window.matchMedia('(max-width: 900px)');
+    function closeOnDesktop() {
+      if (!media.matches) setMenu(false);
+    }
+    media.addEventListener('change', closeOnDesktop);
+    return () => media.removeEventListener('change', closeOnDesktop);
+  }, [menu]);
+
+  function closeMenu() {
+    setMenu(false);
+    requestAnimationFrame(() => menuToggle.current?.focus());
+  }
+
   function toggleTheme() {
     setDark(!dark);
     try {
@@ -474,16 +400,21 @@ export default function Airwise() {
     return <Landing enter={enter} toggleTheme={toggleTheme} dark={dark} />;
   }
 
-  const selectedTab = tabs.find(item => item.id === tab)!;
+  const selectedTab = tabs.find(item => item.id === tab) ?? tabs[0];
 
   return (
     <div className="app-shell">
-      <a className="skip" href="#main-content">
+      <a className="skip" href="#main-content" tabIndex={menu ? -1 : undefined}>
         Skip to main content
       </a>
 
       {/* Sidebar Navigation */}
-      <aside className={menu ? 'sidebar open' : 'sidebar'}>
+      <aside
+        className={menu ? 'sidebar open' : 'sidebar'}
+        onKeyDown={event => {
+          if (menu && event.key === 'Escape') closeMenu();
+        }}
+      >
         <div className="sidebar-brand">
           <button className="plain" onClick={() => navigate(null)} aria-label="Return to landing page">
             <Brand />
@@ -491,13 +422,14 @@ export default function Airwise() {
           <button
             className="icon-button mobile-only"
             aria-label="Close menu"
-            onClick={() => setMenu(false)}
+            ref={menuClose}
+            onClick={closeMenu}
           >
             <X size={18} />
           </button>
         </div>
 
-        <nav aria-label="Dashboard navigation">
+        <nav id="workspace-navigation" aria-label="Dashboard navigation">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -505,7 +437,7 @@ export default function Airwise() {
               className={tab === id ? 'nav-item active' : 'nav-item'}
               onClick={() => navigate(id)}
             >
-              <Icon size={18} />
+              <Icon size={19} aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -513,7 +445,7 @@ export default function Airwise() {
 
         <div className="sidebar-bottom">
           <span className="status-dot" />
-          <span>{demo ? 'Demo Workspace' : 'Live Mode'}</span>
+          <span>{demo ? 'Demo workspace' : 'Local workspace'}</span>
           <button
             className="icon-button"
             onClick={toggleTheme}
@@ -528,28 +460,29 @@ export default function Airwise() {
         <button
           className="nav-scrim"
           aria-label="Close navigation overlay"
-          onClick={() => setMenu(false)}
+          tabIndex={-1}
+          onClick={closeMenu}
         />
       )}
 
       {/* Workspace Area */}
-      <div className="workspace">
+      <div className="workspace" inert={menu}>
         <header className="topbar">
           <div>
             <button
               className="icon-button mobile-only"
               aria-expanded={menu}
+              aria-controls="workspace-navigation"
               aria-label="Open menu"
-              onClick={() => setMenu(!menu)}
+              ref={menuToggle}
+              onClick={() => setMenu(true)}
             >
               <Menu size={18} />
             </button>
-            <span>
-              Workspace <ChevronRight size={14} /> <b>{selectedTab.label}</b>
-            </span>
+            <span className="breadcrumb">Workspace <ChevronRight size={14} aria-hidden="true" /> <b>{selectedTab.label}</b></span>
           </div>
-          <button className="btn secondary compact" onClick={() => navigate('profile')}>
-            <LocateFixed size={15} /> {activeProfile.location.name}
+          <button className="btn secondary compact location-button" onClick={() => navigate('profile')}>
+            <LocateFixed size={16} aria-hidden="true" /> <span>{activeProfile.location.name}</span>
           </button>
         </header>
 
@@ -557,6 +490,7 @@ export default function Airwise() {
           <div className="page-heading">
             <div>
               <h1>{selectedTab.label}</h1>
+              {tab === 'overview' && <p className="page-intro">Local conditions and the next 24 hours.</p>}
             </div>
             <button className="btn secondary compact" onClick={() => enter(!demo)}>
               {demo ? 'Exit demo' : 'Try demo'}
@@ -564,8 +498,8 @@ export default function Airwise() {
           </div>
 
           {demo && (
-            <p className="banner info">
-              <CloudFog size={18} /> Demo mode uses simulated New Delhi data and a sample household.
+            <p className="banner demo-banner">
+              <CloudFog size={18} aria-hidden="true" /> Demo mode uses simulated New Delhi data and a sample household.
             </p>
           )}
 
@@ -680,323 +614,183 @@ function Dashboard({
   const chartPoints = series.filter(point =>
     forecast ? point.time >= divider : point.time <= divider
   );
-
+  const chartReadings = chartPoints.flatMap(point => point.aqi === null ? [] : [point.aqi]);
   const inversion = isWinterInversionRisk(environment);
 
-  // Pollutant Metrics with WHO 2021 Reference Comparisons
-  const values = [
-    {
-      label: 'PM₂.₅ (Fine Particles)',
-      value: air.values.pm2_5,
-      icon: CloudFog,
-      unit: 'µg/m³',
-      guideline: whoGuidelines.pm2_5.limit,
-      description: 'Penetrates deep lung alveoli and bloodstream',
-    },
-    {
-      label: 'PM₁₀ (Coarse Particles)',
-      value: air.values.pm10,
-      icon: CloudFog,
-      unit: 'µg/m³',
-      guideline: whoGuidelines.pm10.limit,
-      description: 'Dust, pollen, and roadway abrasion particles',
-    },
-    {
-      label: 'Nitrogen Dioxide (NO₂)',
-      value: air.values.nitrogen_dioxide,
-      icon: Activity,
-      unit: 'µg/m³',
-      guideline: whoGuidelines.nitrogen_dioxide.limit,
-      description: 'Vehicular exhaust combustion byproduct',
-    },
-    {
-      label: 'Ozone (O₃)',
-      value: air.values.ozone,
-      icon: Activity,
-      unit: 'µg/m³',
-      guideline: whoGuidelines.ozone.limit,
-      description: 'Photochemical smog oxidant formed with sunlight',
-    },
-    {
-      label: 'Carbon Monoxide (CO)',
-      value: air.values.carbon_monoxide,
-      icon: Flame,
-      unit: 'µg/m³',
-      guideline: whoGuidelines.carbon_monoxide.limit,
-      description: 'Incomplete combustion exhaust gas',
-    },
-    {
-      label: 'Ambient Temperature',
-      value: weather.values.temperature_2m,
-      icon: Thermometer,
-      unit: '°C',
-      description: 'Affects winter thermal boundary height',
-    },
-    {
-      label: 'Relative Humidity',
-      value: weather.values.relative_humidity_2m,
-      icon: Droplets,
-      unit: '%',
-      description: 'High humidity facilitates secondary aerosol growth',
-    },
-    {
-      label: 'Surface Wind Speed',
-      value: weather.values.wind_speed_10m,
-      icon: Wind,
-      unit: 'km/h',
-      description: 'Calm winds (< 6 km/h) trap ground-level pollutants',
-    },
+  const pollutants = [
+    { label: 'Fine particles (PM₂.₅)', value: air.values.pm2_5, icon: CloudFog, unit: 'µg/m³', guideline: whoGuidelines.pm2_5 },
+    { label: 'Coarse particles (PM₁₀)', value: air.values.pm10, icon: CloudFog, unit: 'µg/m³', guideline: whoGuidelines.pm10 },
+    { label: 'Nitrogen dioxide (NO₂)', value: air.values.nitrogen_dioxide, icon: Activity, unit: 'µg/m³', guideline: whoGuidelines.nitrogen_dioxide },
+    { label: 'Ozone (O₃)', value: air.values.ozone, icon: Activity, unit: 'µg/m³', guideline: whoGuidelines.ozone },
+    { label: 'Carbon monoxide (CO)', value: air.values.carbon_monoxide, icon: Flame, unit: 'µg/m³', guideline: whoGuidelines.carbon_monoxide },
+  ];
+  const weatherReadings = [
+    { label: 'Temperature', value: weather.values.temperature_2m, icon: Thermometer, unit: '°C' },
+    { label: 'Relative humidity', value: weather.values.relative_humidity_2m, icon: Droplets, unit: '%' },
+    { label: 'Wind speed', value: weather.values.wind_speed_10m, icon: Wind, unit: 'km/h' },
   ];
 
   return (
     <>
       {inversion && (
-        <div className="banner warning" style={{ marginBottom: 16 }}>
-          <AlertTriangle size={18} />
-          <div>
-            <b>Winter Thermal Inversion Warning:</b> Cool temperatures paired with calm wind speeds
-            ({weather.values.wind_speed_10m ?? '—'} km/h) indicate nocturnal atmospheric stagnation trapping vehicle exhaust
-            and smoke near ground level.
-          </div>
+        <div className="banner warning">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <p><b>Possible winter inversion.</b> Cool temperatures and light winds can let pollution build up near the ground.</p>
         </div>
       )}
 
       <div className="dashboard-grid">
-        {/* AQI Gauge Card */}
         <section className="card aqi-card" aria-busy={loading}>
-          <div className="row">
-            <h2>Ambient Air Quality</h2>
+          <div className="row aqi-heading">
+            <h2><Gauge size={19} aria-hidden="true" /> Outdoor air quality</h2>
             {reload && (
-              <button
-                className="btn secondary compact"
-                disabled={loading}
-                onClick={reload}
-                aria-label="Refresh environmental readings"
-              >
-                <RotateCcw size={14} className={loading ? 'animate-spin' : ''} />
+              <button className="btn secondary compact" disabled={loading} onClick={reload} aria-label="Refresh environmental readings">
+                <RotateCcw size={14} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
                 {loading ? 'Fetching…' : 'Refresh'}
               </button>
             )}
           </div>
-          <p className="meta">
-            US EPA AQI Standard · {sourceLabel(environment)}
-          </p>
+          <p className="meta">{sourceLabel(environment)}</p>
 
-          <div
-            className="gauge"
-            style={
-              {
-                '--fill': `${Math.min(Math.max(index ?? 0, 0) / 500, 1) * 50}%`,
-                '--level': category.color,
-              } as React.CSSProperties
-            }
-          >
-            <div className="gauge-arc" />
-            <div className="gauge-center">
-              <strong>{index ?? '—'}</strong>
-              <span>US AQI</span>
+          <div className="aqi-reading" style={{ '--fill': `${Math.min(Math.max(index ?? 0, 0) / 500, 1) * 50}%`, '--level': category.color } as React.CSSProperties}>
+            <div className="gauge">
+              <div className="gauge-arc" aria-hidden="true" />
+              <div className="gauge-center">
+                <strong>{index ?? '—'}</strong>
+                <span>US AQI</span>
+              </div>
+            </div>
+            <div className="aqi-status">
+              <span className="badge aqi-category">{category.name}</span>
+              <p>{category.summary}</p>
+              <span className="meta">
+                {air.time === null ? 'Timestamp unavailable' : 'Valid ' + timeLabel(air.time, timezone, true)}
+              </span>
             </div>
           </div>
 
-          <div className="aqi-status">
-            <span
-              className="badge"
-              style={{ background: `${category.color}20`, color: category.color, borderColor: category.color }}
-            >
-              {category.name}
-            </span>
-            <p style={{ fontSize: '0.86rem', color: 'var(--muted)', marginTop: 4 }}>
-              {category.summary}
-            </p>
-            <span className="meta">
-              {air.time !== null
-                ? 'Observation valid: ' + timeLabel(air.time, timezone, true)
-                : 'Timestamp unavailable'}
-            </span>
-
-            {indiaNaqi.index !== null && (
-              <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <div>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'block' }}>Indian National AQI (CPCB NAQI)</span>
-                  <b style={{ color: indiaNaqi.color, fontSize: '0.92rem' }}>
-                    {indiaNaqi.index} · {indiaNaqi.category}
-                  </b>
-                </div>
-                <span className="badge" style={{ fontSize: '0.74rem', borderColor: indiaNaqi.color, color: indiaNaqi.color }}>
-                  CPCB Standard
-                </span>
-              </div>
-            )}
-          </div>
+          {indiaNaqi.index !== null && (
+            <div className="aqi-secondary">
+              <span>Indian AQI estimate <small>Based on PM₂.₅ and PM₁₀</small></span>
+              <b>{indiaNaqi.index} · {indiaNaqi.category}</b>
+            </div>
+          )}
         </section>
 
-        {/* 24h Trend & Forecast Chart Card */}
         <section className="card chart-card" aria-busy={loading}>
           <div className="row chart-header">
             <div>
-              <h2>Air Quality Trajectory</h2>
-              <p className="meta">
-                {forecast ? 'Next 24 Hours Predictive Forecast' : 'Previous 24 Hours Observed History'} · US AQI
-              </p>
+              <h2>Air quality trend</h2>
+              <p className="meta">{forecast ? 'Next 24 hours' : 'Previous 24 hours'} · US AQI</p>
             </div>
-            <div className="segment" aria-label="Chart temporal range toggle">
-              <button aria-pressed={!forecast} onClick={() => setForecast(false)}>
-                Past 24h History
-              </button>
-              <button aria-pressed={forecast} onClick={() => setForecast(true)}>
-                Forecast 24h
-              </button>
+            <div className="segment" role="group" aria-label="Chart time range">
+              <button aria-pressed={!forecast} onClick={() => setForecast(false)}>History</button>
+              <button aria-pressed={forecast} onClick={() => setForecast(true)}>Forecast</button>
             </div>
           </div>
 
-          {chartPoints.some(point => point.aqi !== null) ? (
+          {chartReadings.length > 0 ? (
             <>
               <div className="chart" aria-hidden="true">
-                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 215 }}>
-                  <AreaChart data={chartPoints} margin={{ top: 12, right: 16, left: -20, bottom: 0 }}>
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 500, height: 245 }}>
+                  <AreaChart data={chartPoints} accessibilityLayer={false} margin={{ top: 14, right: 14, left: -18, bottom: 0 }}>
                     <defs>
                       <linearGradient id="aqi-fill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0f6c52" stopOpacity={0.4} />
-                        <stop offset="100%" stopColor="#0f6c52" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="var(--chart-ink)" stopOpacity={0.27} />
+                        <stop offset="100%" stopColor="var(--chart-ink)" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 3" />
-                    <XAxis
-                      dataKey="time"
-                      minTickGap={40}
-                      tickFormatter={val => timeLabel(val, timezone)}
-                      tick={{ fill: 'var(--muted)', fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fill: 'var(--muted)', fontSize: 12 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
+                    <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4" />
+                    <XAxis dataKey="time" minTickGap={30} tickFormatter={val => timeLabel(val, timezone)} tick={{ fill: 'var(--muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip
                       labelFormatter={val => timeLabel(Number(val), timezone, true)}
-                      contentStyle={{
-                        color: 'var(--text)',
-                        background: 'var(--card)',
-                        borderColor: 'var(--line)',
-                        borderRadius: 10,
-                      }}
+                      contentStyle={{ color: 'var(--text)', background: 'var(--card)', borderColor: 'var(--line)', borderRadius: 10 }}
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="aqi"
-                      name="US AQI"
-                      stroke="#0f6c52"
-                      strokeWidth={2.5}
-                      fill="url(#aqi-fill)"
-                      isAnimationActive={false}
-                    />
+                    <Area type="monotone" dataKey="aqi" name="US AQI" stroke="var(--chart-ink)" strokeWidth={2.75} fill="url(#aqi-fill)" isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
 
+              <div className="chart-range">
+                <span>Low <b>{Math.min(...chartReadings)}</b></span>
+                <span>High <b>{Math.max(...chartReadings)}</b></span>
+              </div>
               <details className="chart-table">
                 <summary>View hourly values</summary>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Local Date &amp; Time</th>
-                      <th>US AQI Severity</th>
-                      <th>Category</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartPoints.map(point => (
-                      <tr key={point.time}>
-                        <td>{timeLabel(point.time, timezone, true)}</td>
-                        <td>{point.aqi ?? 'Unavailable'}</td>
-                        <td>{aqiCategory(point.aqi).name}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table>
+                    <thead><tr><th scope="col">Local time</th><th scope="col">US AQI</th><th scope="col">Category</th></tr></thead>
+                    <tbody>
+                      {chartPoints.map(point => (
+                        <tr key={point.time}>
+                          <td>{timeLabel(point.time, timezone, true)}</td>
+                          <td>{point.aqi ?? 'Unavailable'}</td>
+                          <td>{aqiCategory(point.aqi).name}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </details>
             </>
           ) : (
             <div className={loading ? 'empty skeleton' : 'empty'}>
-              {loading ? 'Synchronizing hourly environmental feeds…' : 'Hourly AQI values are currently unavailable.'}
+              <div><Activity size={25} aria-hidden="true" /><p>{loading ? 'Loading hourly air quality…' : 'Hourly AQI values are currently unavailable.'}</p></div>
             </div>
           )}
         </section>
       </div>
 
-      {/* Pollutant and Meteorology Cards Grid */}
-      <div className="section-heading">
-        <h2>Pollutant Concentrations &amp; Meteorology</h2>
-        <p className="meta">
-          {weather.time !== null
-            ? 'Meteorology valid: ' + timeLabel(weather.time, timezone, true)
-            : 'Meteorology timestamp unavailable'}
-        </p>
-      </div>
-
-      <div className="metric-grid">
-        {values.map(({ label, value, icon: Icon, unit, guideline, description }) => {
-          const ratio = guideline && value ? (value / guideline).toFixed(1) : null;
-          const exceeds = ratio && Number(ratio) > 1.0;
-
-          return (
-            <article className="card metric" key={label}>
-              <div>
-                <span className="feature-icon">
-                  <Icon size={18} />
-                </span>
-                <h3>{label}</h3>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, margin: '6px 0' }}>
-                  <strong>{value === null ? '—' : Number(value.toFixed(1))}</strong>
-                  <small>{value === null ? 'Unavailable' : unit}</small>
-                </div>
-              </div>
-
-              <div>
-                {exceeds ? (
-                  <span className="badge danger" style={{ fontSize: '0.78rem' }}>
-                    {ratio}x WHO Guideline
-                  </span>
-                ) : guideline && value ? (
-                  <span className="badge success" style={{ fontSize: '0.78rem' }}>
-                    Within WHO Limit
-                  </span>
-                ) : null}
-                <p style={{ fontSize: '0.79rem', color: 'var(--muted)', margin: '6px 0 0' }}>
-                  {description}
-                </p>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {/* Action Guidance Banner */}
       <section className="guidance card">
-        <span className="feature-icon">
-          <Sparkles size={24} />
-        </span>
+        <span className="feature-icon"><Sparkles size={22} aria-hidden="true" /></span>
         <div>
-          <h2>Personalized Environmental Guidance</h2>
-          <p>
-            {category.healthAdvice}{' '}
-            <a
-              href="https://www.airnow.gov/aqi/aqi-basics/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              US EPA AQI Guidance Reference <ExternalLink size={13} style={{ display: 'inline' }} />
-            </a>
+          <h2>Plan around today’s air</h2>
+          <p>{category.healthAdvice}{' '}
+            <a href="https://www.airnow.gov/aqi/aqi-basics/" target="_blank" rel="noopener noreferrer">US AQI guidance <ExternalLink size={13} aria-hidden="true" /></a>
           </p>
         </div>
-        <button className="btn primary" onClick={ask}>
-          Ask Gemini Assistant
-        </button>
+        <button className="btn primary" onClick={ask}>Ask the assistant</button>
+      </section>
+
+      <section aria-labelledby="pollutants-heading">
+        <div className="section-heading">
+          <h2 id="pollutants-heading">Pollutants</h2>
+          <p className="meta">{environment.mode === 'demo' ? 'Simulated concentrations' : 'Modeled concentrations'}</p>
+        </div>
+        <div className="metric-grid pollutant-grid">
+          {pollutants.map(metric => <MetricCard key={metric.label} {...metric} />)}
+        </div>
+        <p className="meta metric-note">WHO guideline values use pollutant-specific averaging periods. A current concentration alone cannot establish whether those limits are met.</p>
+      </section>
+
+      <section aria-labelledby="weather-heading">
+        <div className="section-heading">
+          <h2 id="weather-heading">Weather</h2>
+          <p className="meta">{weather.time === null ? 'Timestamp unavailable' : 'Valid ' + timeLabel(weather.time, timezone, true)}</p>
+        </div>
+        <div className="metric-grid weather-grid">
+          {weatherReadings.map(metric => <MetricCard key={metric.label} {...metric} />)}
+        </div>
       </section>
     </>
+  );
+}
+
+function MetricCard({ label, value, icon: Icon, unit, guideline }: {
+  label: string;
+  value: number | null;
+  icon: typeof Wind;
+  unit: string;
+  guideline?: (typeof whoGuidelines)[string];
+}) {
+  return (
+    <article className="card metric">
+      <span className="feature-icon"><Icon size={18} aria-hidden="true" /></span>
+      <h3>{label}</h3>
+      <p className="metric-reading"><strong>{value === null ? '—' : Number(value.toFixed(1))}</strong><small>{value === null ? 'Unavailable' : unit}</small></p>
+      {guideline && <small className="metric-reference">WHO reference {guideline.limit} {guideline.unit}<br />{guideline.period}</small>}
+    </article>
   );
 }
 
@@ -1083,7 +877,7 @@ function Assistant({
   return (
     <section className="card assistant">
       <div className="section-heading">
-        <h2>Gemini AI Family Assistant</h2>
+        <h2>Ask about your family’s air quality</h2>
         {messages.length > 0 && (
           <button
             className="btn secondary compact"
@@ -1098,7 +892,7 @@ function Assistant({
         )}
       </div>
       <p className="meta">
-        Ask practical questions regarding outdoor school runs, winter smog, ventilation schedules, and indoor air protection.
+        Choose a question below or ask about your own plans.
       </p>
 
       {/* Quick Prompt Chips */}
