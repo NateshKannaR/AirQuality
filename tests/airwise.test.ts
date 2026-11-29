@@ -4,72 +4,211 @@ import { GET as readAir } from '../app/api/environment/route';
 import { GET as findLocations } from '../app/api/locations/route';
 import { POST as ask } from '../app/api/assistant/route';
 import { recommendations, shouldUseRules } from '../lib/advice';
-import { aqiCategory, defaultProfile, demoEnvironment, emptyEnvironment, profileSchema } from '../lib/domain';
+import {
+  aqiCategory,
+  defaultProfile,
+  demoEnvironment,
+  emptyEnvironment,
+  householdSensitivity,
+  isWinterInversionRisk,
+  profileSchema,
+  sampleProfiles,
+  whoGuidelines,
+} from '../lib/domain';
 import { getEnvironment } from '../lib/environment';
-import { travelSavings } from '../lib/impact';
+import { equivalencies, travelSavings } from '../lib/impact';
 import { generateGuidance } from '../lib/provider';
+import { checkRateLimit } from '../lib/rateLimit';
 
 describe('US AQI categories', () => {
   it.each([
-    [null, 'Unavailable'], [-1, 'Unavailable'], [NaN, 'Unavailable'],
-    [0, 'Good'], [50, 'Good'], [51, 'Moderate'], [100, 'Moderate'],
-    [101, 'Unhealthy for sensitive groups'], [150, 'Unhealthy for sensitive groups'],
-    [151, 'Unhealthy'], [200, 'Unhealthy'], [201, 'Very unhealthy'], [300, 'Very unhealthy'], [301, 'Hazardous'],
-  ])('categorizes %s as %s', (value, expected) => expect(aqiCategory(value).name).toBe(expected));
+    [null, 'Unavailable'],
+    [-1, 'Unavailable'],
+    [NaN, 'Unavailable'],
+    [0, 'Good'],
+    [50, 'Good'],
+    [51, 'Moderate'],
+    [100, 'Moderate'],
+    [101, 'Unhealthy for sensitive groups'],
+    [150, 'Unhealthy for sensitive groups'],
+    [151, 'Unhealthy'],
+    [200, 'Unhealthy'],
+    [201, 'Very unhealthy'],
+    [300, 'Very unhealthy'],
+    [301, 'Hazardous'],
+  ])('categorizes %s as %s', (value, expected) =>
+    expect(aqiCategory(value).name).toBe(expected)
+  );
 });
 
 describe('profile and recommendations', () => {
-  it('accepts a complete profile', () => expect(profileSchema.parse(defaultProfile)).toEqual(defaultProfile));
-  it.each([{ size: 0 }, { location: { name: 'Invalid', lat: 91, lon: 0 } }, { work: '27:00' }, { transport: 'Plane' }])(
-    'rejects %j', overrides => expect(profileSchema.safeParse({ ...defaultProfile, ...overrides }).success).toBe(false),
+  it('accepts a complete profile', () =>
+    expect(profileSchema.parse(defaultProfile)).toEqual(defaultProfile));
+
+  it.each([
+    { size: 0 },
+    { location: { name: 'Invalid', lat: 91, lon: 0 } },
+    { work: '27:00' },
+    { transport: 'Plane' },
+  ])('rejects %j', overrides =>
+    expect(profileSchema.safeParse({ ...defaultProfile, ...overrides }).success).toBe(false)
   );
+
   it('adapts guidance to high AQI, forecast and household equipment', () => {
-    const result = recommendations({ ...defaultProfile, purifier: true }, demoEnvironment(0), 'What about my windows?');
+    const result = recommendations(
+      { ...defaultProfile, purifier: true },
+      demoEnvironment(0),
+      'What about my windows?'
+    );
     expect(result.actions[0].priority).toBe('High');
     expect(result.actions[3].action).toMatch(/maintain your purifier/);
     expect(result.reply).toMatch(/if indoor air is cleaner/);
     expect(result.reply).toMatch(/Simulated/);
   });
+
   it('handles unavailable air without inventing measurements', () => {
-    expect(recommendations(defaultProfile, emptyEnvironment()).reply).toMatch(/Current AQI is missing/);
+    expect(recommendations(defaultProfile, emptyEnvironment()).reply).toMatch(
+      /Current AQI is missing/
+    );
   });
+
   it('routes emergency queries to local emergency guidance', () => {
     expect(shouldUseRules('I cannot breathe')).toBe(true);
-    expect(recommendations(defaultProfile, emptyEnvironment(), 'I cannot breathe').reply).toMatch(/emergency services/);
+    expect(recommendations(defaultProfile, emptyEnvironment(), 'I cannot breathe').reply).toMatch(
+      /emergency services/
+    );
   });
-  it('calculates one monthly travel scenario', () => expect(travelSavings(8, 10, 0.08)).toBeCloseTo(7.2));
+
+  it('calculates one monthly travel scenario', () =>
+    expect(travelSavings(8, 10, 0.08)).toBeCloseTo(7.2));
+});
+
+describe('environmental scientific metrics & risk assessment', () => {
+  it('verifies WHO 2021 air quality guideline benchmark thresholds', () => {
+    expect(whoGuidelines.pm2_5.limit).toBe(15);
+    expect(whoGuidelines.pm10.limit).toBe(45);
+    expect(whoGuidelines.nitrogen_dioxide.limit).toBe(25);
+    expect(whoGuidelines.ozone.limit).toBe(100);
+    expect(whoGuidelines.carbon_monoxide.limit).toBe(4000);
+  });
+
+  it('evaluates household vulnerability based on demographics', () => {
+    const high = householdSensitivity(defaultProfile);
+    expect(high.level).toBe('High');
+    expect(high.tags).toContain('Children');
+    expect(high.tags).toContain('Older adults');
+
+    const standard = householdSensitivity({
+      ...defaultProfile,
+      children: false,
+      elderly: false,
+      pets: false,
+    });
+    expect(standard.level).toBe('Standard');
+  });
+
+  it('identifies winter thermal inversion and stagnation risk', () => {
+    const demoEnv = demoEnvironment(0);
+    // Demo env has wind = 8, temp = 19
+    expect(isWinterInversionRisk(demoEnv)).toBe(false);
+
+    const stagnantEnv = {
+      ...demoEnv,
+      weather: {
+        ...demoEnv.weather,
+        values: {
+          ...demoEnv.weather.values,
+          wind_speed_10m: 4,
+          temperature_2m: 14,
+        },
+      },
+    };
+    expect(isWinterInversionRisk(stagnantEnv)).toBe(true);
+  });
+
+  it('calculates EPA real-world equivalencies accurately', () => {
+    const equiv = equivalencies(18.1);
+    expect(equiv.treeMonths).toBeCloseTo(10, 0);
+    expect(equiv.carKmEquivalent).toBeCloseTo(106.5, 0);
+    expect(equiv.phoneCharges).toBeGreaterThan(2000);
+  });
+
+  it('validates all quick scenario presets against the Zod profile schema', () => {
+    for (const [, item] of Object.entries(sampleProfiles)) {
+      expect(profileSchema.parse(item.profile)).toBeDefined();
+    }
+  });
+
+  it('enforces sliding-window rate limiting', () => {
+    const id = 'test-client-' + Date.now();
+    const first = checkRateLimit(id, 2, 5000);
+    expect(first.allowed).toBe(true);
+    expect(first.remaining).toBe(1);
+
+    const second = checkRateLimit(id, 2, 5000);
+    expect(second.allowed).toBe(true);
+    expect(second.remaining).toBe(0);
+
+    const third = checkRateLimit(id, 2, 5000);
+    expect(third.allowed).toBe(false);
+    expect(third.remaining).toBe(0);
+  });
 });
 
 describe('environment API', () => {
   it('rejects invalid or empty coordinates', async () => {
-    const result = await readAir(new NextRequest('https://airwise.test/api/environment?lat=&lon=91&name=Delhi'));
+    const result = await readAir(
+      new NextRequest('https://airwise.test/api/environment?lat=&lon=91&name=Delhi')
+    );
     expect(result.status).toBe(400);
   });
+
   it('preserves missing pollutant data and keeps successful weather when air fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Timeout')).mockResolvedValueOnce(Response.json({
-      timezone: 'Asia/Kolkata', current: { time: 100, temperature_2m: 19 },
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Timeout'))
+        .mockResolvedValueOnce(
+          Response.json({
+            timezone: 'Asia/Kolkata',
+            current: { time: 100, temperature_2m: 19 },
+          })
+        )
+    );
     const data = await getEnvironment(defaultProfile.location);
     expect(data.mode).toBe('model');
     expect(data.air.values.us_aqi).toBeNull();
     expect(data.weather.values.temperature_2m).toBe(19);
     expect(data.weather.values.wind_speed_10m).toBeNull();
   });
+
   it('handles two upstream errors without substituting demo data', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
     const data = await getEnvironment(defaultProfile.location);
     expect(data.mode).toBe('unavailable');
     expect(data.series).toEqual([]);
   });
+
   it('uses source-provided index and keeps gaps in the forecast', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({
-      timezone: 'Asia/Kolkata', current: { time: 3600, us_aqi: 168, pm2_5: 42 },
-      hourly: { time: [3600, 7200], us_aqi: [168, null] },
-    })).mockResolvedValueOnce(Response.json({ timezone: 'Asia/Kolkata' })));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({
+            timezone: 'Asia/Kolkata',
+            current: { time: 3600, us_aqi: 168, pm2_5: 42 },
+            hourly: { time: [3600, 7200], us_aqi: [168, null] },
+          })
+        )
+        .mockResolvedValueOnce(Response.json({ timezone: 'Asia/Kolkata' }))
+    );
     const result = await getEnvironment(defaultProfile.location, 3600000);
     expect(result.air.values.us_aqi).toBe(168);
     expect(result.series[1]).toEqual({ time: 7200000, aqi: null });
   });
+
   it('validates city searches', async () => {
     const result = await findLocations(new NextRequest('https://airwise.test/api/locations?q=x'));
     expect(result.status).toBe(400);
@@ -78,21 +217,35 @@ describe('environment API', () => {
 
 describe('assistant', () => {
   function request(body: unknown) {
-    return new NextRequest('https://airwise.test/api/assistant', { method: 'POST', body: JSON.stringify(body) });
+    return new NextRequest('https://airwise.test/api/assistant', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 
-  it('rejects invalid prompts', async () => expect((await ask(request({ question: ' ' }))).status).toBe(400));
+  it('rejects invalid prompts', async () =>
+    expect((await ask(request({ question: ' ' }))).status).toBe(400));
+
   it('responds with deterministic demo guidance without external services', async () => {
     const provider = vi.fn();
     vi.stubGlobal('fetch', provider);
-    const response = await ask(request({ question: 'Can I walk?', profile: defaultProfile, demo: true, allowAI: true }));
-    expect(await response.json()).toMatchObject({ mode: 'Rules-based', source: 'Simulated New Delhi demo data' });
+    const response = await ask(
+      request({ question: 'Can I walk?', profile: defaultProfile, demo: true, allowAI: true })
+    );
+    expect(await response.json()).toMatchObject({
+      mode: 'Rules-based',
+      source: 'Simulated New Delhi demo data',
+    });
     expect(provider).not.toHaveBeenCalled();
   });
+
   it('uses rules with missing credentials', async () => {
     vi.stubEnv('AI_API_KEY', '');
+    vi.stubEnv('GEMINI_API_KEY', '');
+    vi.stubEnv('GOOGLE_API_KEY', '');
     expect(await generateGuidance('context')).toBeNull();
   });
+
   it.each([
     ['openai', { choices: [{ message: { content: 'Scoped guidance.' } }] }],
     ['gemini', { candidates: [{ content: { parts: [{ text: 'Scoped guidance.' }] } }] }],
@@ -100,7 +253,10 @@ describe('assistant', () => {
     vi.stubEnv('AI_PROVIDER', provider);
     vi.stubEnv('AI_API_KEY', 'test-key');
     vi.stubEnv('AI_MODEL', 'test-model');
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(payload)).mockRejectedValueOnce(new Error('offline')));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(Response.json(payload)).mockRejectedValueOnce(new Error('offline'))
+    );
     expect(await generateGuidance('context')).toBe('Scoped guidance.');
     expect(await generateGuidance('context')).toBeNull();
   });

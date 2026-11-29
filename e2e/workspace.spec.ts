@@ -54,6 +54,16 @@ test('indoor progress and alert threshold persist when switching views', async (
   await expect(page.getByRole('checkbox', { name: /Cooking smoke/ })).toBeChecked();
 });
 
+test('scenario preset updates household and CADR calculator computes ventilation metrics', async ({ page }, info) => {
+  await openDemo(page);
+  await goTo(page, info, 'Family profile');
+  await page.getByRole('button', { name: /Coastal Urban Commuter/ }).click();
+  await expect(page.getByText('Applied preset: Coastal Urban Commuter')).toBeVisible();
+  await goTo(page, info, 'Indoor air lab');
+  await expect(page.getByText('Room Air Purifier & CADR Sizing Lab')).toBeVisible();
+  await expect(page.getByText('252 m³/h')).toBeVisible();
+});
+
 test('live API failure offers retry and a clearly labeled demo', async ({ page }) => {
   await page.route('**/api/environment?*', route => route.fulfill({ status: 502 }));
   await page.goto('/');
