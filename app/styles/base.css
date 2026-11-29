@@ -185,7 +185,7 @@ svg {
   gap: 8px;
   line-height: 1.3;
   text-align: center;
-  transition: all 0.15s ease-in-out;
+  transition: border-color 0.15s ease-in-out, transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
 .btn:hover, .icon-button:hover {
