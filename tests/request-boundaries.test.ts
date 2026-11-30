@@ -101,6 +101,20 @@ describe('bounded requests', () => {
     expect(await readJson(chunked(bytes, 9), bytes.length - 1)).toMatchObject({ ok: false, status: 413 });
   });
 
+  it('returns 413 when cleanup of an oversized stream fails', async () => {
+    const cancel = vi.fn().mockRejectedValue(new Error('Stream cleanup failed'));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([1, 2, 3]));
+      },
+      cancel,
+    });
+    const request = new NextRequest('https://test.invalid', { method: 'POST', body, duplex: 'half' });
+
+    expect(await readJson(request, 2)).toMatchObject({ ok: false, status: 413 });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('rejects an invalid UTF-8 request', async () => {
     expect(await readJson(chunked(new Uint8Array([34, 255, 34]), 1), 32)).toMatchObject({ ok: false, status: 400 });
   });
