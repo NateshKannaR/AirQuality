@@ -25,7 +25,8 @@ export async function readJson(request: Request, maxBytes: number): Promise<Json
       if (done) break;
       size += value.byteLength;
       if (size > maxBytes) {
-        await reader.cancel();
+        // The size limit already determines the response, even if stream cleanup fails.
+        void reader.cancel().catch(() => {});
         return tooLarge;
       }
       text += decoder.decode(value, { stream: true });
